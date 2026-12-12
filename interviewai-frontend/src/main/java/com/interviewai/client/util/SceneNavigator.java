@@ -34,9 +34,12 @@ public class SceneNavigator {
             FXMLLoader loader = new FXMLLoader();
             loader.setLocation(SceneNavigator.class.getResource(fxmlPath));
             Parent root = loader.load();
-            Scene scene = new Scene(root);
-            stage.setScene(scene);
-            stage.show();
+            if (stage.getScene() == null) {
+                stage.setScene(new Scene(root));
+            } else {
+                stage.getScene().setRoot(root);
+            }
+            if (!stage.isShowing()) stage.show();
         } catch (Exception e) {
             System.err.println("Error loading FXML: " + fxmlPath);
             System.err.println("Error message: " + e.getMessage());

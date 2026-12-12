@@ -13,7 +13,16 @@ import com.interviewai.client.util.Routes;
 import com.interviewai.client.util.SceneNavigator;
 import com.interviewai.client.util.SessionContext;
 
-import javafx.application.Platform;
+import javafx.animation.KeyFrame;
+import javafx.animation.Timeline;
+import javafx.concurrent.Task;
+import javafx.css.PseudoClass;
+import javafx.geometry.Pos;
+import javafx.scene.control.Tooltip;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.shape.Circle;
+import javafx.util.Duration;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.event.ActionEvent;
@@ -50,6 +59,11 @@ public class AdminController {
     @FXML private LineChart<String, Number> signupTrendChart;
     @FXML private LineChart<String, Number> usageTrendChart;
     @FXML private PieChart interviewTypePieChart;
+    @FXML private HBox typeBreakdown;
+    @FXML private VBox typeLegend;
+    @FXML private Label typeTotal;
+    @FXML private Label typeMessage;
+    @FXML private Button refreshTypes;
     @FXML private PieChart languagePieChart;
 
     // System Health
@@ -60,7 +74,6 @@ public class AdminController {
     @FXML private Label apiUptimeLabel;
 
     // Sidebar
-    @FXML private VBox adminSidebar;
     @FXML private AdminSidebarController adminSidebarController;
 
     // Other
@@ -86,25 +99,86 @@ public class AdminController {
             welcomeLabel.setText("Welcome, " + currentUser.getUsername() + "!");
         }
 
-        // Load dashboard data
+        Timeline refresh = new Timeline(new KeyFrame(Duration.minutes(1), event -> loadDashboardData()));
+        refresh.setCycleCount(Timeline.INDEFINITE);
+        dashboardContainer.sceneProperty().addListener((obs, oldScene, scene) -> {
+            if (scene == null) refresh.stop();
+            else refresh.playFromStart();
+        });
         loadDashboardData();
     }
 
-    /**
-     * Load all dashboard metrics and update UI.
-     */
     public void loadDashboardData() {
-        // Run in background thread to avoid blocking UI
-        new Thread(() -> {
-            Map<String, Object> metrics = analyticsService.getDashboardMetrics();
-            
-            // Update UI on JavaFX thread
-            Platform.runLater(() -> {
-                updateKPICards(metrics);
-                updateCharts(metrics);
-                updateSystemHealth(metrics);
-            });
-        }).start();
+        if (refreshTypes.isDisabled()) return;
+        refreshTypes.setDisable(true);
+        Task<Map<String, Object>> request = new Task<>() {
+            @Override protected Map<String, Object> call() {
+                return analyticsService.getDashboardMetrics();
+            }
+        };
+        request.setOnSucceeded(event -> {
+            refreshTypes.setDisable(false);
+            var metrics = request.getValue();
+            updateKPICards(metrics);
+            updateCharts(metrics);
+            updateSystemHealth(metrics);
+        });
+        request.setOnFailed(event -> {
+            refreshTypes.setDisable(false);
+            typeBreakdown.setVisible(false);
+            typeMessage.setText("Couldn’t load interview types. Try Refresh.");
+            typeMessage.setVisible(true);
+        });
+        Thread worker = new Thread(request, "dashboard-analytics");
+        worker.setDaemon(true);
+        worker.start();
+    }
+
+    private void updateInterviewTypes(Map<String, Number> counts) {
+        var entries = counts.entrySet().stream()
+                .filter(e -> e.getValue() != null && e.getValue().longValue() > 0)
+                .sorted(Map.Entry.comparingByKey()).toList();
+        long total = entries.stream().mapToLong(e -> e.getValue().longValue()).sum();
+        typeTotal.setText(Long.toString(total));
+        typeBreakdown.setVisible(total > 0);
+        typeMessage.setText("No interview types recorded yet.");
+        typeMessage.setVisible(total == 0);
+        typeLegend.getChildren().clear();
+        interviewTypePieChart.getData().clear();
+        int otherIndex = 0;
+        for (var entry : entries) {
+            String raw = entry.getKey().replace('_', ' ').strip().toLowerCase(java.util.Locale.ROOT);
+            String name = raw.isEmpty() ? "Unknown" : Character.toUpperCase(raw.charAt(0)) + raw.substring(1);
+            long count = entry.getValue().longValue();
+            String percent = String.format("%.1f%%", 100.0 * count / total);
+            String color = switch (raw) {
+                case "job" -> "#34d399";
+                case "university" -> "#60a5fa";
+                case "visa" -> "#b18bff";
+                case "internship" -> "#fb923c";
+                default -> otherIndex++ % 2 == 0 ? "#f472b6" : "#22d3ee";
+            };
+            var data = new PieChart.Data(name, count);
+            interviewTypePieChart.getData().add(data);
+            var slice = data.getNode();
+            slice.setStyle("-fx-pie-color: " + color + ";");
+            Label title = new Label(name);
+            title.setMaxWidth(Double.MAX_VALUE);
+            title.setWrapText(true);
+            HBox.setHgrow(title, Priority.ALWAYS);
+            Label share = new Label(percent);
+            share.getStyleClass().add("type-muted");
+            share.setMinWidth(48);
+            var row = new HBox(6, new Circle(4, javafx.scene.paint.Color.web(color)), title,
+                    new Label(Long.toString(count)), share);
+            row.setAlignment(Pos.CENTER_LEFT);
+            row.getStyleClass().add("type-row");
+            typeLegend.getChildren().add(row);
+            Tooltip.install(slice, new Tooltip(name + " • " + count + " of " + total + " (" + percent + ")"));
+            slice.hoverProperty().addListener((obs, old, hover) ->
+                    row.pseudoClassStateChanged(PseudoClass.getPseudoClass("highlighted"), hover));
+            slice.opacityProperty().bind(javafx.beans.binding.Bindings.when(row.hoverProperty()).then(0.7).otherwise(1.0));
+        }
     }
 
     /**
@@ -184,19 +258,8 @@ public class AdminController {
             usageTrendChart.getData().add(usageSeries);
         }
 
-        // Interview Type Pie Chart
-        if (interviewTypePieChart != null) {
-            Map<String, Integer> typeDistribution = (Map<String, Integer>) metrics.get("interviewTypeDistribution");
-            if (typeDistribution != null) {
-                ObservableList<PieChart.Data> pieData = FXCollections.observableArrayList();
-                for (Map.Entry<String, Integer> entry : typeDistribution.entrySet()) {
-                    pieData.add(new PieChart.Data(entry.getKey(), entry.getValue()));
-                }
-                interviewTypePieChart.setData(pieData);
-            }
-        }
+        updateInterviewTypes((Map<String, Number>) metrics.getOrDefault("interviewTypeDistribution", Map.of()));
 
-        // Language Pie Chart
         if (languagePieChart != null) {
             Map<String, Integer> langDistribution = (Map<String, Integer>) metrics.get("languageDistribution");
             if (langDistribution != null) {

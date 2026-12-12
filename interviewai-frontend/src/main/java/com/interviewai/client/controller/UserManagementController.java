@@ -5,6 +5,8 @@ import java.io.File;
 import java.io.IOException;
 import com.interviewai.client.api.ApiException;
 import java.time.LocalDateTime;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Optional;
@@ -27,6 +29,7 @@ import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.collections.transformation.FilteredList;
+import javafx.collections.transformation.SortedList;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
@@ -63,16 +66,15 @@ public class UserManagementController {
     @FXML private TableColumn<UserManagementDTO, Integer> colXP;
     @FXML private TableColumn<UserManagementDTO, String> colLastActive;
     @FXML private TableColumn<UserManagementDTO, Void> colActions;
+    @FXML private Label resultCount;
     
-    // Pagination
+    // Directory counts
     @FXML private Label totalUsersLabel;
     @FXML private Label activeTodayLabel;
-    @FXML private Label pageLabel;
-    @FXML private Button prevPageBtn;
-    @FXML private Button nextPageBtn;
     
     // User Profile Panel
     @FXML private VBox profilePanel;
+    @FXML private ScrollPane profileScroll;
     @FXML private Label avatarInitials;
     @FXML private Label profileName;
     @FXML private Label profileEmail;
@@ -112,7 +114,6 @@ public class UserManagementController {
     @FXML private Button editProfileBtn;
     
     // Sidebar
-    @FXML private VBox adminSidebar;
     @FXML private AdminSidebarController adminSidebarController;
     
     // =============== Data & Services ===============
@@ -155,20 +156,24 @@ public class UserManagementController {
         
         // Setup button handlers
         setupButtonHandlers();
-        
-        // Setup table selection listener
-        if (userTable != null) {
-            userTable.getSelectionModel().selectedItemProperty().addListener(
-                (obs, oldSelection, newSelection) -> {
-                    if (newSelection != null) {
-                        selectedUser = newSelection;
-                        showUserProfile(newSelection);
-                    }
-                }
-            );
+    }
+
+    private void openProfile(UserManagementDTO user) {
+        var dialog = AppDialog.create(userTable, "User profile", 540, ButtonType.CLOSE);
+        profilePanel.setPrefHeight(Math.min(560, Math.max(240, userTable.getScene().getHeight() - 180)));
+        profileScroll.setVvalue(0);
+        showUserProfile(user);
+        dialog.getDialogPane().setContent(profilePanel);
+        try {
+            dialog.showAndWait();
+        } finally {
+            dialog.getDialogPane().setContent(null);
+            selectedUser = null;
+            enableActionButtons(false);
+            applyFilters();
         }
     }
-    
+
     private void setupFilters() {
         if (filterInterviewType != null) {
             filterInterviewType.setItems(FXCollections.observableArrayList(
@@ -204,6 +209,18 @@ public class UserManagementController {
     }
     
     private void setupTableColumns() {
+        userTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        colActions.setCellFactory(column -> new ViewButtonCell<>("View user", this::openProfile));
+
+        // Reserve room for the action column and scrollbar before adding optional fields.
+        var available = userTable.widthProperty().subtract(colActions.getMinWidth() + 20);
+        colId.visibleProperty().bind(available.greaterThanOrEqualTo(790));
+        colLanguage.visibleProperty().bind(available.greaterThanOrEqualTo(714));
+        colInterviewType.visibleProperty().bind(available.greaterThanOrEqualTo(650));
+        colLastActive.visibleProperty().bind(available.greaterThanOrEqualTo(558));
+        colXP.visibleProperty().bind(available.greaterThanOrEqualTo(470));
+        colEmail.visibleProperty().bind(available.greaterThanOrEqualTo(422));
+        colRole.visibleProperty().bind(available.greaterThanOrEqualTo(278));
         if (colId != null) {
             colId.setCellValueFactory(data -> new SimpleIntegerProperty(data.getValue().getId()).asObject());
         }
@@ -223,8 +240,8 @@ public class UserManagementController {
                         setText(null);
                         setGraphic(null);
                     } else {
-                        Label badge = new Label(role);
-                        badge.getStyleClass().add(role.equalsIgnoreCase("ADMIN") || role.equalsIgnoreCase("SUPER_ADMIN") 
+                        Label badge = new Label(displayRole(role));
+                        badge.getStyleClass().add(role.endsWith("ADMIN")
                             ? "role-admin-cell" : "role-user-cell");
                         setGraphic(badge);
                         setText(null);
@@ -271,43 +288,14 @@ public class UserManagementController {
             });
         }
         
-        // Setup actions column
-        if (colActions != null) {
-            colActions.setCellFactory(col -> new TableCell<UserManagementDTO, Void>() {
-                private final Button viewBtn = new Button();
-                private final HBox btnContainer = new HBox();
-                
-                {
-                    // Create modern view button with icon and text
-                    Label icon = new Label("👁");
-                    icon.getStyleClass().add("view-btn-icon");
-                    Label text = new Label("View");
-                    text.getStyleClass().add("view-btn-text");
-                    
-                    HBox content = new HBox(4);
-                    content.setAlignment(Pos.CENTER);
-                    content.getChildren().addAll(icon, text);
-                    
-                    viewBtn.setGraphic(content);
-                    viewBtn.getStyleClass().add("table-view-btn");
-                    viewBtn.setOnAction(e -> {
-                        UserManagementDTO user = getTableView().getItems().get(getIndex());
-                        showUserProfile(user);
-                    });
-                    
-                    btnContainer.setAlignment(Pos.CENTER);
-                    btnContainer.getChildren().add(viewBtn);
-                }
-                
-                @Override
-                protected void updateItem(Void item, boolean empty) {
-                    super.updateItem(item, empty);
-                    setGraphic(empty ? null : btnContainer);
-                }
-            });
-        }
     }
-    
+
+    private static String displayRole(String role) {
+        if (role == null || role.isBlank()) return "—";
+        String name = role.replaceFirst("^ROLE_", "").replace('_', ' ');
+        return name.isEmpty() ? role : name.substring(0, 1) + name.substring(1).toLowerCase(java.util.Locale.ROOT);
+    }
+
     private void setupSearch() {
         if (searchField != null) {
             searchField.textProperty().addListener((obs, oldVal, newVal) -> applyFilters());
@@ -333,16 +321,17 @@ public class UserManagementController {
                     allUsers.addAll(users);
                     
                     filteredUsers = new FilteredList<>(allUsers, p -> true);
-                    userTable.setItems(filteredUsers);
-                    
-                    // Update total count
-                    if (totalUsersLabel != null) {
-                        totalUsersLabel.setText("Showing " + users.size() + " users");
-                    }
-                                        // Update total count
-                    if (activeTodayLabel != null) {
-                        activeTodayLabel.setText(users.size()+"");
-                    }
+                    SortedList<UserManagementDTO> sortedUsers = new SortedList<>(filteredUsers);
+                    sortedUsers.comparatorProperty().bind(userTable.comparatorProperty());
+                    userTable.setItems(sortedUsers);
+                    totalUsersLabel.setText(String.valueOf(users.size()));
+                    LocalDate today = LocalDate.now(ZoneOffset.UTC);
+                    long activeToday = users.stream()
+                            .map(UserManagementDTO::getLastActive)
+                            .filter(time -> time != null && time.toLocalDate().equals(today))
+                            .count();
+                    activeTodayLabel.setText(String.valueOf(activeToday));
+                    applyFilters();
                 });
             } catch (ApiException e) {
                 e.printStackTrace();
@@ -403,15 +392,9 @@ public class UserManagementController {
             return true;
         });
         
-        // Update count
-        if (totalUsersLabel != null) {
-            totalUsersLabel.setText("Showing " + filteredUsers.size() + " users");
-        }
-        if (activeTodayLabel != null) {
-            activeTodayLabel.setText(filteredUsers.size()+"");
-        }
+        resultCount.setText(filteredUsers.size() + " of " + allUsers.size());
     }
-    
+
     @FXML
     public void onClearFilters(ActionEvent event) {
         if (searchField != null) searchField.clear();
@@ -446,7 +429,7 @@ public class UserManagementController {
         
         // Update role badge - make visible
         if (profileRole != null) {
-            profileRole.setText(user.getRole());
+            profileRole.setText(displayRole(user.getRole()));
             profileRole.setVisible(true);
             profileRole.setManaged(true);
             profileRole.getStyleClass().removeAll("admin");
@@ -469,12 +452,8 @@ public class UserManagementController {
         
         // Update account details
         if (infoUserId != null) infoUserId.setText(String.valueOf(user.getId()));
-        if (infoJoined != null && user.getCreatedAt() != null) {
-            infoJoined.setText(user.getCreatedAt().format(DATE_FORMATTER));
-        }
-        if (infoLastActive != null && user.getLastActive() != null) {
-            infoLastActive.setText(user.getLastActive().format(DATE_FORMATTER));
-        }
+        infoJoined.setText(user.getCreatedAt() == null ? "—" : user.getCreatedAt().format(DATE_FORMATTER));
+        infoLastActive.setText(user.getLastActive() == null ? "—" : user.getLastActive().format(DATE_FORMATTER));
         if (info2FA != null) info2FA.setText(user.isTwoFactorEnabled() ? "Enabled" : "Disabled");
         
         // Update progress details
@@ -486,7 +465,7 @@ public class UserManagementController {
         // Update suspend/activate buttons
         updateSuspendActivateButtons(user.isActive());
         
-        // Load badges
+        badgesPane.getChildren().clear();
         loadUserBadges(user.getId());
     }
     
@@ -516,6 +495,7 @@ public class UserManagementController {
             try {
                 List<String> badges = userManagementGateway.getUserBadges(userId);
                 Platform.runLater(() -> {
+                    if (selectedUser == null || selectedUser.getId() != userId) return;
                     badgesPane.getChildren().clear();
                     if (badges.isEmpty()) {
                         badgesPane.getChildren().add(new Label("No badges yet"));
@@ -537,7 +517,7 @@ public class UserManagementController {
     public void onSuspendUser(ActionEvent event) {
         if (selectedUser == null) return;
         
-        if (AppDialog.confirm(userTable, "Suspend user?",
+        if (AppDialog.confirm(profilePanel, "Suspend user?",
                 "Suspend access for " + selectedUser.getUsername() + "?", "Suspend")) {
             try {
                 userManagementGateway.suspendUser(selectedUser.getId());
@@ -555,7 +535,7 @@ public class UserManagementController {
     public void onActivateUser(ActionEvent event) {
         if (selectedUser == null) return;
         
-        if (AppDialog.confirm(userTable, "Activate user?",
+        if (AppDialog.confirm(profilePanel, "Activate user?",
                 "Activate access for " + selectedUser.getUsername() + "?", "Activate")) {
             try {
                 userManagementGateway.activateUser(selectedUser.getId());
@@ -573,7 +553,7 @@ public class UserManagementController {
     public void onResetXP(ActionEvent event) {
         if (selectedUser == null) return;
         
-        if (AppDialog.confirm(userTable, "Reset XP?",
+        if (AppDialog.confirm(profilePanel, "Reset XP?",
                 "Permanently reset all XP to zero for " + selectedUser.getUsername() + "?", "Reset XP")) {
             try {
                 userManagementGateway.resetUserXP(selectedUser.getId());
@@ -591,7 +571,7 @@ public class UserManagementController {
     public void onResetProgress(ActionEvent event) {
         if (selectedUser == null) return;
         
-        if (AppDialog.confirm(userTable, "Reset all progress?",
+        if (AppDialog.confirm(profilePanel, "Reset all progress?",
                 "Permanently reset XP, course progress and chapter completions for " + selectedUser.getUsername() + "?", "Reset progress")) {
             try {
                 userManagementGateway.resetUserProgress(selectedUser.getId());
@@ -610,7 +590,7 @@ public class UserManagementController {
     public void onEditProfile(ActionEvent event) {
         if (selectedUser == null) return;
         
-        Dialog<ButtonType> dialog = AppDialog.create(userTable, "Edit " + selectedUser.getUsername(),
+        Dialog<ButtonType> dialog = AppDialog.create(profilePanel, "Edit " + selectedUser.getUsername(),
                 460, ButtonType.CANCEL, ButtonType.APPLY);
         ((Button) dialog.getDialogPane().lookupButton(ButtonType.APPLY)).setText("Save changes");
         
@@ -664,18 +644,6 @@ public class UserManagementController {
         }
     }
     
-    // =============== Pagination ===============
-    
-    @FXML
-    public void onPrevPage(ActionEvent event) {
-        // TODO: Implement pagination - previous page
-    }
-    
-    @FXML
-    public void onNextPage(ActionEvent event) {
-        // TODO: Implement pagination - next page
-    }
-    
     private void navigateTo(String route) {
         try {
             Stage stage = (Stage) userTable.getScene().getWindow();
@@ -688,10 +656,10 @@ public class UserManagementController {
     // =============== Helpers ===============
     
     private void showSuccess(String message) {
-        AppDialog.message(userTable, Alert.AlertType.INFORMATION, "Success", message).showAndWait();
+        AppDialog.message(profilePanel, Alert.AlertType.INFORMATION, "Success", message).showAndWait();
     }
     
     private void showError(String message) {
-        AppDialog.message(userTable, Alert.AlertType.ERROR, "Error", message).showAndWait();
+        AppDialog.message(selectedUser == null ? userTable : profilePanel, Alert.AlertType.ERROR, "Error", message).showAndWait();
     }
 }

@@ -141,7 +141,7 @@
     -fx-text-fill: #FFFFFF;
     -fx-font-size: 10px;
     -fx-min-width: 90px;
-    -fx-max-width: 100px;
+    -fx-min-height: 34px;
     -fx-cursor: hand;
 }
 
@@ -205,36 +205,6 @@
 }
 
 /* Table View Button */
-.table-view-btn {
-    -fx-background-color: linear-gradient(from 0% 0% to 100% 100%, rgba(59, 130, 246, 0.2) 0%, rgba(37, 99, 235, 0.15) 100%);
-    -fx-background-radius: 6px;
-    -fx-border-color: rgba(59, 130, 246, 0.4);
-    -fx-border-radius: 6px;
-    -fx-border-width: 1px;
-    -fx-padding: 6 12;
-    -fx-min-width: 80px;
-    -fx-cursor: hand;
-    -fx-effect: dropshadow(gaussian, rgba(59, 130, 246, 0.15), 4, 0, 0, 1);
-    -fx-text-alignment: center;
-}
-
-.table-view-btn .view-btn-icon {
-    -fx-font-size: 12px;
-    -fx-padding: 0 4 0 0;
-}
-
-.table-view-btn .view-btn-text {
-    -fx-font-size: 11px;
-    -fx-font-weight: 600;
-    -fx-text-fill: #60A5FA;
-}
-
-.table-view-btn:hover {
-    -fx-background-color: linear-gradient(from 0% 0% to 100% 100%, rgba(59, 130, 246, 0.35) 0%, rgba(37, 99, 235, 0.25) 100%);
-    -fx-border-color: rgba(59, 130, 246, 0.6);
-    -fx-effect: dropshadow(gaussian, rgba(59, 130, 246, 0.3), 6, 0, 0, 2);
-}
-
 /* ===== MAIN CONTENT SPLIT ===== */
 .content-split {
     -fx-padding: 12 16 12 16;
@@ -314,7 +284,7 @@
 .users-table .column-header {
     -fx-background-color: transparent;
     -fx-border-color: transparent;
-    -fx-padding: 14 16;
+    -fx-padding: 8;
 }
 
 .users-table .column-header .label {
@@ -344,7 +314,7 @@
 }
 
 .users-table .table-cell {
-    -fx-padding: 8 10;
+    -fx-padding: 10 8;
     -fx-text-fill: #E5E7EB;
     -fx-font-size: 11px;
     -fx-alignment: CENTER-LEFT;
@@ -461,7 +431,7 @@
 /* Profile Header */
 .profile-header {
     -fx-background-color: linear-gradient(from 0% 0% to 0% 100%, rgba(34, 197, 94, 0.08) 0%, transparent 100%);
-    -fx-padding: 16 14 14 14;
+    -fx-padding: 14 12;
     -fx-border-color: rgba(255, 255, 255, 0.06);
     -fx-border-width: 0 0 1 0;
 }
@@ -616,7 +586,7 @@
 /* ===== ACTION BUTTONS PANEL ===== */
 .actions-panel {
     -fx-background-color: rgba(13, 17, 23, 0.8);
-    -fx-padding: 16;
+    -fx-padding: 12;
     -fx-border-color: rgba(255, 255, 255, 0.06);
     -fx-border-width: 1 0 0 0;
 }
@@ -830,44 +800,32 @@
     -fx-text-fill: #22C55E;
 }
 
-/* ===== DIALOG STYLING ===== */
-.dialog-pane {
-    -fx-background-color: #111827;
-    -fx-border-color: rgba(255, 255, 255, 0.08);
-    -fx-border-radius: 12px;
-    -fx-background-radius: 12px;
+.app-dialog > .profile-panel.content {
+    -fx-padding: 0;
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-effect: none;
 }
+.app-dialog .profile-panel .avatar-initials,
+.app-dialog .profile-panel .profile-avatar-text { -fx-text-fill: #22c55e; }
+.app-dialog .profile-panel .profile-header { -fx-padding: 10 12; }
+.app-dialog .profile-panel .actions-panel { -fx-padding: 10 12; }
+.app-dialog .profile-panel .stat-title { -fx-font-size: 11px; }
+.app-dialog .profile-panel .stat-card { -fx-padding: 5 4; }
+.app-dialog .profile-panel .action-btn { -fx-padding: 6 10; }
+.app-dialog .profile-panel .action-btn-primary { -fx-background-color: #162f50; }
+.app-dialog .profile-panel .action-btn-danger { -fx-background-color: #3a1c24; }
+.app-dialog .profile-panel .action-btn-warning { -fx-background-color: #352b16; }
+.app-dialog .profile-panel .action-btn-success { -fx-background-color: #12382a; }
+.app-dialog .profile-panel .action-btn:hover { -fx-border-color: #94c7ff; }
 
-.dialog-pane .header-panel {
-    -fx-background-color: rgba(255, 255, 255, 0.03);
-}
+.users-table .table-row-cell:empty { -fx-background-color: transparent; -fx-border-color: transparent; }
+.users-table .table-cell .label { -fx-font-size: 11px; -fx-text-fill: #dce5ee; }
+.users-table .table-cell .status-active { -fx-text-fill: #62d9a2; }
+.users-table .table-cell .status-suspended { -fx-text-fill: #ff9da9; }
+.users-table .table-cell .role-admin-cell { -fx-text-fill: #a9baff; }
+.controls-bar .combo-box-popup .list-cell { -fx-background-color: #19212b; -fx-text-fill: #edf2f7; }
+.controls-bar .combo-box-popup .list-cell:filled:selected { -fx-background-color: #185343; }
+.controls-bar .combo-box-popup .list-cell:filled:hover { -fx-background-color: #293e54; }
 
-.dialog-pane .content {
-    -fx-padding: 20;
-}
-
-.dialog-pane .button-bar {
-    -fx-padding: 16 20;
-    -fx-background-color: rgba(255, 255, 255, 0.02);
-}
-
-.dialog-pane .button {
-    -fx-background-color: rgba(255, 255, 255, 0.08);
-    -fx-background-radius: 8px;
-    -fx-text-fill: #E5E7EB;
-    -fx-font-size: 13px;
-    -fx-padding: 10 20;
-}
-
-.dialog-pane .button:hover {
-    -fx-background-color: rgba(34, 197, 94, 0.15);
-}
-
-.dialog-pane .button:default {
-    -fx-background-color: linear-gradient(from 0% 0% to 100% 100%, rgba(34, 197, 94, 0.8) 0%, rgba(16, 185, 129, 0.8) 100%);
-    -fx-text-fill: #FFFFFF;
-}
-
-.dialog-pane .button:default:hover {
-    -fx-background-color: linear-gradient(from 0% 0% to 100% 100%, #22C55E 0%, #10B981 100%);
-}
+.users-table .table-cell { -fx-wrap-text: true; }

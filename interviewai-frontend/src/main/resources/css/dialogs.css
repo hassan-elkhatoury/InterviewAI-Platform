@@ -75,3 +75,6 @@
 .combo-box-popup .list-view { -fx-background-color: #354457; -fx-padding: 1; }
 .combo-box-popup .list-cell { -fx-background-color: #1d2631; -fx-text-fill: #f1f5f9; -fx-padding: 8 12; }
 .combo-box-popup .list-cell:filled:hover, .combo-box-popup .list-cell:filled:selected { -fx-background-color: #175347; }
+
+.app-dialog .button.course-delete { -fx-background-color: #44232d; -fx-text-fill: #ffa8af; }
+.app-dialog .button.course-delete:hover { -fx-background-color: #602832; }

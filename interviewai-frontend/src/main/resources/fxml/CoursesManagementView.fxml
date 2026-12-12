@@ -66,7 +66,7 @@
                 <!-- Search Box -->
                 <HBox alignment="CENTER_LEFT" maxWidth="400" spacing="8" styleClass="search-box" HBox.hgrow="ALWAYS">
                     <Label styleClass="search-icon" text="🔍" />
-                    <TextField fx:id="searchField" promptText="Search by course title, owner name or email..." styleClass="search-input" HBox.hgrow="ALWAYS" />
+                    <TextField fx:id="searchField" promptText="Search title, owner or email" styleClass="search-input" HBox.hgrow="ALWAYS" />
                 </HBox>
                 
                 <Region HBox.hgrow="ALWAYS" />
@@ -92,17 +92,17 @@
                     </HBox>
 
                     <!-- The Data Table -->
-                    <TableView fx:id="coursesTable" styleClass="courses-table" VBox.vgrow="ALWAYS">
+                    <TableView fx:id="coursesTable" stylesheets="@../css/admin-table.css" styleClass="courses-table" VBox.vgrow="ALWAYS">
                         <columns>
-                            <TableColumn fx:id="idColumn" minWidth="50" prefWidth="60" text="ID" />
-                            <TableColumn fx:id="titleColumn" minWidth="200" prefWidth="260" text="Course Title" />
-                            <TableColumn fx:id="userColumn" minWidth="150" prefWidth="180" text="Owner" />
-                            <TableColumn fx:id="statusColumn" minWidth="90" prefWidth="100" text="Status" />
-                            <TableColumn fx:id="progressColumn" minWidth="100" prefWidth="120" text="Progress" />
-                            <TableColumn fx:id="chaptersColumn" minWidth="70" prefWidth="80" text="Chapters" />
-                            <TableColumn fx:id="questionsColumn" minWidth="80" prefWidth="90" text="Questions" />
-                            <TableColumn fx:id="createdColumn" minWidth="90" prefWidth="100" text="Created" />
-                            <TableColumn fx:id="actionsColumn" minWidth="300" prefWidth="300" text="Actions" />
+                            <TableColumn fx:id="idColumn" minWidth="38" prefWidth="38" text="ID" />
+                            <TableColumn fx:id="titleColumn" minWidth="125" prefWidth="260" text="Course Title" />
+                            <TableColumn fx:id="userColumn" minWidth="135" prefWidth="175" text="Owner" />
+                            <TableColumn fx:id="statusColumn" minWidth="98" prefWidth="98" text="Status" />
+                            <TableColumn fx:id="progressColumn" minWidth="100" prefWidth="100" text="Progress" />
+                            <TableColumn fx:id="chaptersColumn" minWidth="74" prefWidth="74" text="Chapters" />
+                            <TableColumn fx:id="questionsColumn" minWidth="80" prefWidth="80" text="Questions" />
+                            <TableColumn fx:id="createdColumn" minWidth="90" prefWidth="90" text="Created" />
+                            <TableColumn fx:id="actionsColumn" minWidth="116" prefWidth="116" maxWidth="116" reorderable="false" sortable="false" text="Actions" />
                         </columns>
                         <placeholder>
                             <VBox alignment="CENTER" spacing="12" styleClass="empty-state">

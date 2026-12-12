@@ -170,13 +170,11 @@ public class AdminSidebarController {
             button.getStyleClass().add("nav-active");
         }
         if (iconContainer != null) {
-            iconContainer.getStyleClass().removeAll("nav-icon-container");
             if (!iconContainer.getStyleClass().contains("nav-icon-container-active")) {
                 iconContainer.getStyleClass().add("nav-icon-container-active");
             }
         }
         if (label != null) {
-            label.getStyleClass().removeAll("nav-label");
             if (!label.getStyleClass().contains("nav-label-active")) {
                 label.getStyleClass().add("nav-label-active");
             }
@@ -223,7 +221,7 @@ public class AdminSidebarController {
         try {
             Stage stage = getStage();
             if (stage != null) {
-                SceneNavigator.switchTo(stage, route, stage.getWidth(), stage.getHeight());
+                SceneNavigator.switchTo(stage, route);
             }
         } catch (IOException e) {
             e.printStackTrace();

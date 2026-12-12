@@ -17,6 +17,10 @@ import javafx.fxml.Initializable;
 import javafx.geometry.Pos;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.ButtonBar;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.layout.VBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableCell;
@@ -102,6 +106,15 @@ public class CoursesManagementController implements Initializable {
 
         // Title Column
         if (titleColumn != null) {
+            titleColumn.setCellFactory(column -> new TableCell<>() {
+                { setWrapText(true); }
+
+                @Override
+                protected void updateItem(String title, boolean empty) {
+                    super.updateItem(title, empty);
+                    setText(empty ? null : title);
+                }
+            });
             titleColumn.setCellValueFactory(cellData -> 
                 new SimpleStringProperty(cellData.getValue().getCourseTitle()));
         }
@@ -129,7 +142,7 @@ public class CoursesManagementController implements Initializable {
                     private final HBox wrapper = new HBox(statusLabel);
 
                     {
-                        wrapper.setAlignment(Pos.CENTER); // CENTER horizontally & vertically
+                        wrapper.setAlignment(Pos.CENTER_LEFT);
                     }
 
                     @Override
@@ -164,7 +177,7 @@ public class CoursesManagementController implements Initializable {
 
                                 case "ARCHIVED":
                                     statusLabel.setStyle(baseStyle +
-                                            "-fx-text-fill: #6B7280;" +
+                                            "-fx-text-fill: #aab9cc;" +
                                             "-fx-background-color: rgba(107,114,128,0.15);");
                                     break;
 
@@ -208,55 +221,17 @@ public class CoursesManagementController implements Initializable {
                 new SimpleStringProperty(cellData.getValue().getFormattedDate()));
         }
 
-        // Actions Column
-        if (actionsColumn != null) {
-            actionsColumn.setCellFactory(column -> new TableCell<>() {
-                private final Button viewBtn = new Button("👁️");
-                private final Button archiveBtn = new Button("📦");
-                private final Button deleteBtn = new Button("🗑️");
-                private final HBox actionBox = new HBox(6, viewBtn, archiveBtn, deleteBtn);
-
-                {
-                    // Style buttons
-                    String btnStyle = "-fx-background-color: rgba(255,255,255,0.08); " +
-                                     "-fx-text-fill: #9CA3AF; -fx-cursor: hand; " +
-                                     "-fx-padding: 6 10; -fx-background-radius: 6;";
-                    viewBtn.setStyle(btnStyle);
-                    archiveBtn.setStyle(btnStyle);
-                    deleteBtn.setStyle(btnStyle + "-fx-text-fill: #EF4444;");
-
-                    viewBtn.setOnAction(e -> {
-                        CourseManagementDTO course = getTableView().getItems().get(getIndex());
-                        onViewCourse(course);
-                    });
-
-                    archiveBtn.setOnAction(e -> {
-                        CourseManagementDTO course = getTableView().getItems().get(getIndex());
-                        onToggleArchive(course);
-                    });
-
-                    deleteBtn.setOnAction(e -> {
-                        CourseManagementDTO course = getTableView().getItems().get(getIndex());
-                        onDeleteCourse(course);
-                    });
-                }
-
-                @Override
-                protected void updateItem(Void item, boolean empty) {
-                    super.updateItem(item, empty);
-                    if (empty) {
-                        setGraphic(null);
-                    } else {
-                        setGraphic(actionBox);
-                    }
-                }
-            });
-        }
-
-        // Set table items
-        if (coursesTable != null) {
-            coursesTable.setItems(coursesList);
-        }
+        actionsColumn.setCellFactory(column -> new ViewButtonCell<>("View course", this::onViewCourse));
+        coursesTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        var width = coursesTable.widthProperty();
+        idColumn.visibleProperty().bind(width.greaterThanOrEqualTo(980));
+        chaptersColumn.visibleProperty().bind(width.greaterThanOrEqualTo(910));
+        questionsColumn.visibleProperty().bind(width.greaterThanOrEqualTo(830));
+        createdColumn.visibleProperty().bind(width.greaterThanOrEqualTo(740));
+        userColumn.visibleProperty().bind(width.greaterThanOrEqualTo(610));
+        progressColumn.visibleProperty().bind(width.greaterThanOrEqualTo(470));
+        statusColumn.visibleProperty().bind(width.greaterThanOrEqualTo(365));
+        coursesTable.setItems(coursesList);
     }
 
     private void setupStatusFilter() {
@@ -367,25 +342,44 @@ public class CoursesManagementController implements Initializable {
     }
 
     private void onViewCourse(CourseManagementDTO course) {
-        String content = String.format(
-            "Course ID: %d\n" +
-            "Owner: %s (%s)\n" +
-            "Status: %s\n" +
-            "Chapters: %s\n" +
-            "Total Questions: %d\n" +
-            "Progress: %s\n" +
-            "Created: %s",
-            course.getId(),
-            course.getUsername(),
-            course.getUserEmail(),
-            course.getStatus(),
-            course.getProgressDisplay(),
-            course.getQuestionsCount(),
-            course.getFormattedCompletion(),
-            course.getFormattedDate()
-        );
-        
-        AppDialog.message(coursesTable, Alert.AlertType.INFORMATION, course.getCourseTitle(), content).showAndWait();
+        var toggle = new ButtonType("ARCHIVED".equalsIgnoreCase(course.getStatus()) ? "Restore" : "Archive",
+                ButtonBar.ButtonData.LEFT);
+        var delete = new ButtonType("Delete", ButtonBar.ButtonData.LEFT);
+        var dialog = AppDialog.create(coursesTable, "Course details", 520, toggle, delete, ButtonType.CLOSE);
+        var pane = dialog.getDialogPane();
+        pane.lookupButton(delete).getStyleClass().add("course-delete");
+        var details = new VBox(10);
+        details.getStyleClass().add("course-card");
+        Label name = new Label(course.getCourseTitle());
+        name.setWrapText(true);
+        name.setMinWidth(0);
+        name.getStyleClass().add("course-name");
+        details.getChildren().add(name);
+        addDetail(details, "Course ID", String.valueOf(course.getId()));
+        addDetail(details, "Owner", course.getUsername());
+        addDetail(details, "Email", course.getUserEmail());
+        addDetail(details, "Status", course.getStatus());
+        addDetail(details, "Progress", course.getProgressDisplay() + " chapters (" + course.getFormattedCompletion() + ")");
+        addDetail(details, "Questions", String.valueOf(course.getQuestionsCount()));
+        addDetail(details, "Created", course.getFormattedDate());
+        var scroll = new ScrollPane(details);
+        scroll.setFitToWidth(true);
+        scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        scroll.setPrefViewportHeight(Math.min(268, coursesTable.getScene().getHeight() - 180));
+        pane.setContent(scroll);
+        var result = dialog.showAndWait().orElse(ButtonType.CLOSE);
+        if (result == toggle) onToggleArchive(course);
+        if (result == delete) onDeleteCourse(course);
+    }
+
+    private static void addDetail(VBox details, String key, String value) {
+        Label label = new Label(key);
+        label.setMinWidth(100);
+        label.getStyleClass().add("course-date");
+        Label text = new Label(value == null || value.isBlank() ? "Unavailable" : value);
+        text.setWrapText(true);
+        text.setMinWidth(0);
+        details.getChildren().add(new HBox(10, label, text));
     }
 
     private void onToggleArchive(CourseManagementDTO course) {

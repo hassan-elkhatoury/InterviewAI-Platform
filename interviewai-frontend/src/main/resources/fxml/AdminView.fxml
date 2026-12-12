@@ -243,8 +243,25 @@
 
                         <!-- Distribution Charts -->
                         <VBox styleClass="chart-card-small">
-                            <Label styleClass="chart-title-small" text="Interview Types" />
-                            <PieChart fx:id="interviewTypePieChart" labelsVisible="false" legendVisible="true" styleClass="mini-pie-chart" VBox.vgrow="ALWAYS" />
+                            <HBox alignment="CENTER_LEFT">
+                                <Label styleClass="chart-title-small" text="Interview Types" />
+                                <Region HBox.hgrow="ALWAYS" />
+                                <Button fx:id="refreshTypes" text="Refresh" styleClass="type-refresh" onAction="#onRefresh" />
+                            </HBox>
+                            <StackPane VBox.vgrow="ALWAYS">
+                                <HBox fx:id="typeBreakdown" alignment="CENTER" spacing="12" visible="false">
+                                    <StackPane minWidth="142" maxWidth="142" minHeight="142" maxHeight="142">
+                                        <PieChart fx:id="interviewTypePieChart" animated="false" labelsVisible="false" legendVisible="false" minWidth="0" minHeight="0" styleClass="mini-pie-chart" />
+                                        <Circle radius="44" fill="#0e1625" mouseTransparent="true" />
+                                        <VBox alignment="CENTER" mouseTransparent="true">
+                                            <Label fx:id="typeTotal" styleClass="type-total" />
+                                            <Label text="Total" styleClass="type-muted" />
+                                        </VBox>
+                                    </StackPane>
+                                    <VBox fx:id="typeLegend" alignment="CENTER_LEFT" spacing="5" HBox.hgrow="ALWAYS" />
+                                </HBox>
+                                <Label fx:id="typeMessage" text="Loading interview types…" styleClass="type-muted" />
+                            </StackPane>
                         </VBox>
                     </VBox>
                 </HBox>

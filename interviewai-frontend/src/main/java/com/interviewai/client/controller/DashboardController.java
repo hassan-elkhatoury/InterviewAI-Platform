@@ -14,6 +14,11 @@ import com.interviewai.client.model.Chapter;
 import com.interviewai.client.model.GeneratedCourse;
 import com.interviewai.client.model.User;
 import com.interviewai.client.util.SessionContext;
+import com.interviewai.client.util.AppDialog;
+import com.interviewai.client.util.ResponsiveColumns;
+import javafx.scene.layout.GridPane;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.Dialog;
 
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
@@ -50,6 +55,8 @@ public class DashboardController {
     @FXML private Label badgeSublabel;
     
     // FXML Containers
+    @FXML private GridPane dashboardColumns;
+    @FXML private VBox dashboardStats;
     @FXML private HBox stageTrack;
     @FXML private VBox questBox;
     @FXML private VBox leaderboardBox;
@@ -84,6 +91,7 @@ public class DashboardController {
     @FXML
     public void initialize() {
         try {
+            if (dashboardColumns != null) ResponsiveColumns.configure(dashboardColumns, dashboardStats);
             // Initialize HTTP gateways
             progressGateway = new ProgressGateway();
             courseProgressGateway = new CourseProgressGateway();
@@ -184,16 +192,13 @@ public class DashboardController {
         
         MenuItem technicalItem = new MenuItem(isViewingTechnical ? "✓ 🎯 Technical" : "🎯 Technical");
         technicalItem.setOnAction(e -> onSelectTechnical());
-        if (isViewingTechnical) {
-            technicalItem.setStyle("-fx-background-color: rgba(59, 130, 246, 0.2); -fx-font-weight: bold;");
-        }
-        
+
         MenuItem softSkillsItem = new MenuItem(!isViewingTechnical ? "✓ 💬 Soft Skills" : "💬 Soft Skills");
         softSkillsItem.setOnAction(e -> onSelectSoftSkills());
-        if (!isViewingTechnical) {
-            softSkillsItem.setStyle("-fx-background-color: rgba(59, 130, 246, 0.2); -fx-font-weight: bold;");
-        }
-        
+
+        MenuItem activeItem = isViewingTechnical ? technicalItem : softSkillsItem;
+        activeItem.getStyleClass().add("active-course");
+
         courseMenuButton.getItems().addAll(
             technicalItem,
             softSkillsItem,
@@ -435,11 +440,8 @@ public class DashboardController {
 
         // Enforce gating: prevent selecting chapters beyond the first incomplete
         if (!isChapterUnlocked(chapter)) {
-            Alert alert = new Alert(Alert.AlertType.INFORMATION);
-            alert.setTitle("Chapter Locked");
-            alert.setHeaderText("Complete previous chapter first");
-            alert.setContentText("Please complete the previous chapter before unlocking this one.");
-            alert.showAndWait();
+            AppDialog.message(courseMenuButton, Alert.AlertType.INFORMATION, "Chapter locked",
+                    "Complete the previous chapter to unlock this one.").showAndWait();
             return;
         }
         selectedChapter = chapter;
@@ -634,19 +636,18 @@ public class DashboardController {
     }
     
     private HBox createLeaderboardItem(String rank, String name, String xp) {
-        HBox item = new HBox(16);
+        HBox item = new HBox(8);
         item.setAlignment(Pos.CENTER_LEFT);
         item.getStyleClass().add("leaderboard-item");
         item.setMaxWidth(Double.MAX_VALUE);
-        item.setPrefWidth(Double.MAX_VALUE);
         
         int rankNum = Integer.parseInt(rank);
         
         // Rank badge with medal icons for top 3
         VBox rankContainer = new VBox(2);
         rankContainer.setAlignment(Pos.CENTER);
-        rankContainer.setMinWidth(50);
-        rankContainer.setMaxWidth(50);
+        rankContainer.setMinWidth(28);
+        rankContainer.setMaxWidth(28);
         
         Label rankBadge = new Label();
         rankBadge.getStyleClass().add("leaderboard-rank-badge");
@@ -693,7 +694,7 @@ public class DashboardController {
         // XP display with progress indicator
         VBox xpContainer = new VBox(4);
         xpContainer.setAlignment(Pos.CENTER_RIGHT);
-        xpContainer.setMinWidth(80);
+        xpContainer.setMinWidth(50);
         
         HBox xpDisplay = new HBox(4);
         xpDisplay.setAlignment(Pos.CENTER_RIGHT);
@@ -709,7 +710,7 @@ public class DashboardController {
         // Progress bar showing relative XP
         ProgressBar xpBar = new ProgressBar();
         xpBar.getStyleClass().add("leaderboard-xp-bar");
-        xpBar.setPrefWidth(70);
+        xpBar.setPrefWidth(50);
         xpBar.setPrefHeight(4);
         
         // Calculate progress relative to top player (if this is top, show 100%)
@@ -786,11 +787,8 @@ public class DashboardController {
             System.out.println("Logged out successfully");
         } catch (IOException e) {
             e.printStackTrace();
-            Alert alert = new Alert(Alert.AlertType.ERROR);
-            alert.setTitle("Error");
-            alert.setHeaderText("Logout Failed");
-            alert.setContentText("Could not load login view: " + e.getMessage());
-            alert.showAndWait();
+            AppDialog.message(courseMenuButton, Alert.AlertType.ERROR, "Logout failed",
+                    e.getMessage()).showAndWait();
         }
     }
     
@@ -806,11 +804,8 @@ public class DashboardController {
             Stage stage = (Stage) startChapterButton.getScene().getWindow();
             com.interviewai.client.util.SceneNavigator.switchTo(stage, com.interviewai.client.util.Routes.ONBOARDING, stage.getWidth()-15, stage.getHeight()-38);
         } catch (Exception e) {
-            Alert alert = new Alert(Alert.AlertType.ERROR);
-            alert.setTitle("Navigation Error");
-            alert.setHeaderText("Failed to Open Onboarding");
-            alert.setContentText("Could not open the onboarding flow: " + e.getMessage());
-            alert.showAndWait();
+            AppDialog.message(courseMenuButton, Alert.AlertType.ERROR, "Couldn’t open onboarding",
+                    e.getMessage()).showAndWait();
         }
     }
     
@@ -848,12 +843,8 @@ public class DashboardController {
      * Show alert when no course is available for the selected type
      */
     private void showNoCourseAlert(String courseType) {
-        Alert alert = new Alert(Alert.AlertType.WARNING);
-        alert.setTitle("No " + courseType + " Course");
-        alert.setHeaderText(courseType + " Course Not Found");
-        alert.setContentText("You don't have a " + courseType.toLowerCase() + " course yet.\n\n" +
-                           "Create a new interview prep course to get started!");
-        alert.showAndWait();
+        AppDialog.message(courseMenuButton, Alert.AlertType.WARNING, "No " + courseType + " course yet",
+                "Choose New Course in the course menu to get started.").showAndWait();
     }
     
     /**
@@ -880,11 +871,8 @@ public class DashboardController {
                 
                 System.out.println("✓ Switched to course: " + course.getCourseTitle());
             } else {
-                Alert alert = new Alert(Alert.AlertType.ERROR);
-                alert.setTitle("Error");
-                alert.setHeaderText("Failed to Load Course");
-                alert.setContentText("The selected course could not be loaded from the database.");
-                alert.showAndWait();
+                AppDialog.message(courseMenuButton, Alert.AlertType.ERROR, "Couldn’t load course",
+                        "The selected course is unavailable. Please try again.").showAndWait();
             }
         } catch (Exception e) {
             System.err.println("Error switching course: " + e.getMessage());
@@ -901,12 +889,8 @@ public class DashboardController {
             interviewPrepGateway.getAllInterviewPreps(currentUser.getId());
         
         if (records.isEmpty()) {
-            Alert alert = new Alert(Alert.AlertType.INFORMATION);
-            alert.setTitle("No Courses");
-            alert.setHeaderText("No Interview Courses Found");
-            alert.setContentText("You don't have any interview prep courses yet.\n\n" +
-                               "Create your first course to get started!");
-            alert.showAndWait();
+            AppDialog.message(courseMenuButton, Alert.AlertType.INFORMATION, "No courses yet",
+                    "Choose New Course in the course menu to create your first course.").showAndWait();
             return;
         }
         
@@ -918,122 +902,58 @@ public class DashboardController {
      * Show a professional dialog to select from available course pairs
      */
     private void showCourseSelectorDialog(List<InterviewPrepGateway.InterviewPrepRecord> records) {
-        Alert dialog = new Alert(Alert.AlertType.CONFIRMATION);
-        dialog.setTitle("Switch Interview Course");
-        dialog.setHeaderText("Select Your Interview Prep Course");
-        
-        // Create custom content
-        VBox content = new VBox(15);
-        content.setStyle("-fx-padding: 20;");
-        
-        Label instruction = new Label("Choose a course pair to switch to:");
-        instruction.setStyle("-fx-font-size: 14px; -fx-font-weight: bold;");
-        content.getChildren().add(instruction);
-        
-        // Create a button for each course pair
-        VBox courseList = new VBox(10);
-        SimpleDateFormat dateFormat = new SimpleDateFormat("MMM dd, yyyy");
-        
-        for (InterviewPrepGateway.InterviewPrepRecord record : records) {
-            VBox courseCard = createCourseCard(record, dateFormat);
-            courseList.getChildren().add(courseCard);
+        Dialog<ButtonType> dialog = AppDialog.create(courseMenuButton, "Switch course", 560, ButtonType.CANCEL);
+        VBox list = new VBox(12);
+        SimpleDateFormat dateFormat = new SimpleDateFormat("MMM d, yyyy");
+        for (var record : records) {
+            VBox card = new VBox(14);
+            card.getStyleClass().add("course-card");
+            if (record.createdAt != null) {
+                Label date = new Label("Created " + dateFormat.format(record.createdAt));
+                date.getStyleClass().add("course-date");
+                card.getChildren().add(date);
+            }
+            if (record.technicalCourseId > 0) addCourseOption(card, dialog, record, true);
+            if (record.softskillsCourseId > 0) addCourseOption(card, dialog, record, false);
+            list.getChildren().add(card);
         }
-        
-        ScrollPane scrollPane = new ScrollPane(courseList);
-        scrollPane.setFitToWidth(true);
-        scrollPane.setMaxHeight(400);
-        scrollPane.setStyle("-fx-background: transparent; -fx-background-color: transparent;");
-        
-        content.getChildren().add(scrollPane);
-        dialog.getDialogPane().setContent(content);
+
+        ScrollPane scroll = new ScrollPane(list);
+        scroll.getStyleClass().add("course-list");
+        scroll.setFitToWidth(true);
+        scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        scroll.setPrefViewportHeight(Math.min(records.size() * 220.0,
+                Math.min(420, courseMenuButton.getScene().getHeight() * 0.6)));
+        dialog.getDialogPane().setContent(scroll);
         dialog.showAndWait();
     }
-    
-    /**
-     * Create a professional course card for the selector dialog
-     */
-    private VBox createCourseCard(InterviewPrepGateway.InterviewPrepRecord record, SimpleDateFormat dateFormat) {
-        VBox card = new VBox(8);
-        card.setStyle(
-            "-fx-background-color: linear-gradient(to bottom right, rgba(31, 34, 40, 0.95), rgba(26, 29, 35, 0.9));" +
-            "-fx-background-radius: 12px;" +
-            "-fx-border-color: rgba(59, 130, 246, 0.3);" +
-            "-fx-border-width: 1;" +
-            "-fx-border-radius: 12px;" +
-            "-fx-padding: 15;" +
-            "-fx-cursor: hand;"
-        );
-        
-        // Technical course
-        if (record.technicalCourseId > 0) {
-            Label techLabel = new Label("🎯 Technical: " + 
-                (record.technicalTitle != null ? record.technicalTitle : "Untitled Course"));
-            techLabel.setStyle("-fx-text-fill: white; -fx-font-size: 13px; -fx-font-weight: bold;");
-            card.getChildren().add(techLabel);
-        }
-        
-        // Soft skills course
-        if (record.softskillsCourseId > 0) {
-            Label softLabel = new Label("💬 Soft Skills: " + 
-                (record.softskillsTitle != null ? record.softskillsTitle : "Untitled Course"));
-            softLabel.setStyle("-fx-text-fill: white; -fx-font-size: 13px; -fx-font-weight: bold;");
-            card.getChildren().add(softLabel);
-        }
-        
-        // Date
-        String dateStr = record.createdAt != null ? dateFormat.format(record.createdAt) : "Unknown";
-        Label dateLabel = new Label("Created: " + dateStr);
-        dateLabel.setStyle("-fx-text-fill: #94A3B8; -fx-font-size: 11px;");
-        card.getChildren().add(dateLabel);
-        
-        // Buttons
-        HBox buttonBox = new HBox(8);
-        Button techBtn = new Button("View Technical");
-        techBtn.setStyle(
-            "-fx-background-color: rgba(59, 130, 246, 0.25);" +
-            "-fx-text-fill: #93C5FD;" +
-            "-fx-font-weight: bold;" +
-            "-fx-background-radius: 6px;" +
-            "-fx-cursor: hand;"
-        );
-        techBtn.setOnAction(e -> {
+
+    private void addCourseOption(VBox card, Dialog<ButtonType> dialog,
+                                 InterviewPrepGateway.InterviewPrepRecord record, boolean technical) {
+        String kind = technical ? "Technical" : "Soft skills";
+        String title = technical ? record.technicalTitle : record.softskillsTitle;
+        Label track = new Label(kind);
+        track.getStyleClass().add("track-kind");
+        Label name = new Label(title == null || title.isBlank() ? "Untitled course" : title);
+        name.getStyleClass().add("course-name");
+        name.setWrapText(true);
+        VBox description = new VBox(4, track, name);
+        description.setMinWidth(0);
+        HBox.setHgrow(description, Priority.ALWAYS);
+
+        Button open = new Button("Open");
+        open.setAccessibleText("Open " + kind + " course: " + name.getText());
+        open.setMinWidth(Region.USE_PREF_SIZE);
+        open.setOnAction(event -> {
             currentTechnicalCourseId = record.technicalCourseId;
             currentSoftskillsCourseId = record.softskillsCourseId;
-            isViewingTechnical = true;
-            switchToCourse(record.technicalCourseId);
+            isViewingTechnical = technical;
+            dialog.close();
+            switchToCourse(technical ? record.technicalCourseId : record.softskillsCourseId);
             updateCourseMenu();
-            ((Stage) techBtn.getScene().getWindow()).close();
         });
-        
-        Button softBtn = new Button("View Soft Skills");
-        softBtn.setStyle(
-            "-fx-background-color: rgba(34, 197, 94, 0.25);" +
-            "-fx-text-fill: #86EFAC;" +
-            "-fx-font-weight: bold;" +
-            "-fx-background-radius: 6px;" +
-            "-fx-cursor: hand;"
-        );
-        softBtn.setOnAction(e -> {
-            currentTechnicalCourseId = record.technicalCourseId;
-            currentSoftskillsCourseId = record.softskillsCourseId;
-            isViewingTechnical = false;
-            switchToCourse(record.softskillsCourseId);
-            updateCourseMenu();
-            ((Stage) softBtn.getScene().getWindow()).close();
-        });
-        
-        buttonBox.getChildren().addAll(techBtn, softBtn);
-        card.getChildren().add(buttonBox);
-        
-        // Hover effect
-        card.setOnMouseEntered(e -> card.setStyle(
-            card.getStyle() + "-fx-effect: dropshadow(gaussian, rgba(59, 130, 246, 0.4), 10, 0, 0, 0);"
-        ));
-        card.setOnMouseExited(e -> card.setStyle(
-            card.getStyle().replace("-fx-effect: dropshadow(gaussian, rgba(59, 130, 246, 0.4), 10, 0, 0, 0);", "")
-        ));
-        
-        return card;
+        HBox row = new HBox(16, description, open);
+        row.setAlignment(Pos.CENTER_LEFT);
+        card.getChildren().add(row);
     }
-    
 }

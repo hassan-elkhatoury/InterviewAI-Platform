@@ -1,5 +1,6 @@
 package com.interviewai.client.controller;
 
+import com.interviewai.client.util.AppDialog;
 import java.io.IOException;
 import java.time.LocalDate;
 import java.util.List;
@@ -294,10 +295,6 @@ public class AdminController {
     }
 
     private void showAlert(String title, String content) {
-        Alert alert = new Alert(Alert.AlertType.INFORMATION);
-        alert.setTitle(title);
-        alert.setHeaderText(null);
-        alert.setContentText(content);
-        alert.showAndWait();
+        AppDialog.message(totalUsersLabel, Alert.AlertType.INFORMATION, title, content).showAndWait();
     }
 }

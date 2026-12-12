@@ -323,7 +323,9 @@ public class reviewQuestionsController implements Initializable {
         // Status icon (hidden initially)
         Label statusIcon = new Label();
         statusIcon.getStyleClass().add("choice-icon");
+        statusIcon.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
         statusIcon.setVisible(false);
+        HBox.setHgrow(choiceLabel, javafx.scene.layout.Priority.ALWAYS);
 
         choiceBox.getChildren().addAll(control, choiceLabel, statusIcon);
 
@@ -506,47 +508,6 @@ public class reviewQuestionsController implements Initializable {
     }
 
     /**
-     * Highlight correct and incorrect choices
-     */
-    private void highlightChoices(boolean userWasCorrect) {
-        String correctAnswer = currentQuestion.getCorrectAnswer();
-
-        for (int i = 0; i < choicesContainer.getChildren().size(); i++) {
-            HBox choiceBox = (HBox) choicesContainer.getChildren().get(i);
-            ButtonBase control = choiceControls.get(i);  // Changed from choiceToggles
-            String choiceText = (String) control.getUserData();
-            Label statusIcon = (Label) choiceBox.getChildren().get(2);
-
-            boolean isCorrectChoice = choiceText.contains(correctAnswer) || correctAnswer.contains(choiceText.substring(0, Math.min(choiceText.length(), 3)));
-            
-            boolean isSelected = false;
-            if (control instanceof RadioButton) {
-                isSelected = ((RadioButton) control).isSelected();
-            } else if (control instanceof CheckBox) {
-                isSelected = ((CheckBox) control).isSelected();
-            }
-
-            if (isCorrectChoice) {
-                choiceBox.getStyleClass().add("choice-box-correct");
-                statusIcon.setText("✓");
-                statusIcon.getStyleClass().add("choice-icon-correct");
-                statusIcon.setVisible(true);
-            } else if (isSelected) {
-                choiceBox.getStyleClass().add("choice-box-incorrect");
-                statusIcon.setText("✗");
-                statusIcon.getStyleClass().add("choice-icon-incorrect");
-                statusIcon.setVisible(true);
-            }
-
-            // Disable all choices after submission
-            control.setDisable(true);
-            choiceBox.setOnMouseClicked(null);
-        }
-    }
-
-   
-
-    /**
      * Navigate to next question
      */
     @FXML
@@ -715,6 +676,7 @@ public class reviewQuestionsController implements Initializable {
         final Question submittedQuestion = currentQuestion;
         final String answer = userAnswer;
         evaluating = true;
+        choicesContainer.setDisable(true);
         critiqueArea.clear(); critiqueArea.setVisible(true); critiqueArea.setManaged(true);
         cancelEvaluationButton.setVisible(true); cancelEvaluationButton.setManaged(true);
         User evaluatingUser = SessionContext.getCurrentUser();
@@ -729,6 +691,7 @@ public class reviewQuestionsController implements Initializable {
             }));
         evaluationStream.whenComplete((result, failure) -> javafx.application.Platform.runLater(() -> {
             evaluating = false;
+            choicesContainer.setDisable(false);
             cancelEvaluationButton.setVisible(false); cancelEvaluationButton.setManaged(false);
             if (SessionContext.getCurrentUser() != evaluatingUser) return;
             if (failure != null) {
@@ -750,10 +713,18 @@ public class reviewQuestionsController implements Initializable {
             boolean correct = result.score() >= 70;
             showFeedback(correct);
             showExplanation();
-            if (submittedQuestion.getQuestionType() == Question.QuestionType.MULTIPLE_CHOICE) highlightChoices(correct);
+            if (submittedQuestion.getQuestionType() == Question.QuestionType.MULTIPLE_CHOICE) {
+                ChoiceFeedback.show(choicesContainer, result.correctAnswer());
+            }
             questionStatusLabel.setText(correct ? "✓" : "✗");
             questionStatusLabel.setStyle(correct ? "-fx-text-fill: #10b981;" : "-fx-text-fill: #ef4444;");
-            if (aiScoreBox != null) { aiScoreBox.setVisible(true); aiScoreBox.setManaged(true); aiScoreLabel.setText(result.score() + "/100"); aiScoreBar.setProgress(result.score() / 100.0); }
+            if (aiScoreBox != null) {
+                aiScoreBox.setVisible(true);
+                aiScoreBox.setManaged(true);
+                aiScoreBox.pseudoClassStateChanged(javafx.css.PseudoClass.getPseudoClass("failed"), !correct);
+                aiScoreLabel.setText(result.score() + "/100");
+                aiScoreBar.setProgress(result.score() / 100.0);
+            }
             if (aiStrengthsBox != null) { aiStrengthsBox.setVisible(true); aiStrengthsBox.setManaged(true); aiStrengthsLabel.setText(result.strengths()); }
             if (aiImprovementsBox != null) { aiImprovementsBox.setVisible(true); aiImprovementsBox.setManaged(true); aiImprovementsLabel.setText(result.improvements()); }
             if (aiToggleButtonsBox != null) { aiToggleButtonsBox.setVisible(true); aiToggleButtonsBox.setManaged(true); }

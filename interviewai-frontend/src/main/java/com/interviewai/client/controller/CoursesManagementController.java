@@ -1,8 +1,8 @@
 package com.interviewai.client.controller;
 
+import com.interviewai.client.util.AppDialog;
 import java.net.URL;
 import java.util.List;
-import java.util.Optional;
 import java.util.ResourceBundle;
 
 import com.interviewai.client.api.CourseManagementGateway;
@@ -17,7 +17,6 @@ import javafx.fxml.Initializable;
 import javafx.geometry.Pos;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
-import javafx.scene.control.ButtonType;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableCell;
@@ -368,11 +367,6 @@ public class CoursesManagementController implements Initializable {
     }
 
     private void onViewCourse(CourseManagementDTO course) {
-        // Show course details dialog
-        Alert alert = new Alert(Alert.AlertType.INFORMATION);
-        alert.setTitle("Course Details");
-        alert.setHeaderText(course.getCourseTitle());
-        
         String content = String.format(
             "Course ID: %d\n" +
             "Owner: %s (%s)\n" +
@@ -391,9 +385,7 @@ public class CoursesManagementController implements Initializable {
             course.getFormattedDate()
         );
         
-        alert.setContentText(content);
-        styleAlert(alert);
-        alert.showAndWait();
+        AppDialog.message(coursesTable, Alert.AlertType.INFORMATION, course.getCourseTitle(), content).showAndWait();
     }
 
     private void onToggleArchive(CourseManagementDTO course) {
@@ -401,14 +393,8 @@ public class CoursesManagementController implements Initializable {
         String newStatus = "ARCHIVED".equalsIgnoreCase(currentStatus) ? "ACTIVE" : "ARCHIVED";
         String action = "ARCHIVED".equalsIgnoreCase(currentStatus) ? "restore" : "archive";
         
-        Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
-        confirm.setTitle("Confirm " + (action.equals("archive") ? "Archive" : "Restore"));
-        confirm.setHeaderText("Are you sure you want to " + action + " this course?");
-        confirm.setContentText(course.getCourseTitle());
-        styleAlert(confirm);
-        
-        Optional<ButtonType> result = confirm.showAndWait();
-        if (result.isPresent() && result.get() == ButtonType.OK) {
+        String actionLabel = action.equals("archive") ? "Archive" : "Restore";
+        if (AppDialog.confirm(coursesTable, actionLabel + " this course?", course.getCourseTitle(), actionLabel)) {
             boolean success = courseGateway.updateCourseStatus(course.getId(), newStatus);
             if (success) {
                 showNotification("Course " + action + "d successfully");
@@ -421,15 +407,9 @@ public class CoursesManagementController implements Initializable {
     }
 
     private void onDeleteCourse(CourseManagementDTO course) {
-        Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
-        confirm.setTitle("Confirm Delete");
-        confirm.setHeaderText("Are you sure you want to delete this course?");
-        confirm.setContentText("Course: " + course.getCourseTitle() + 
-                              "\nThis will also delete all chapters and questions.\nThis action cannot be undone.");
-        styleAlert(confirm);
-        
-        Optional<ButtonType> result = confirm.showAndWait();
-        if (result.isPresent() && result.get() == ButtonType.OK) {
+        if (AppDialog.confirm(coursesTable, "Delete this course?",
+                course.getCourseTitle() + "\nThis permanently deletes the course and all its chapters and questions.",
+                "Delete course")) {
             boolean success = courseGateway.deleteCourse(course.getId());
             if (success) {
                 showNotification("Course deleted successfully");
@@ -442,33 +422,10 @@ public class CoursesManagementController implements Initializable {
     }
 
     private void showNotification(String message) {
-        Alert alert = new Alert(Alert.AlertType.INFORMATION);
-        alert.setTitle("Success");
-        alert.setHeaderText(null);
-        alert.setContentText(message);
-        styleAlert(alert);
-        alert.showAndWait();
+        AppDialog.message(coursesTable, Alert.AlertType.INFORMATION, "Success", message).showAndWait();
     }
 
     private void showError(String message) {
-        Alert alert = new Alert(Alert.AlertType.ERROR);
-        alert.setTitle("Error");
-        alert.setHeaderText(null);
-        alert.setContentText(message);
-        styleAlert(alert);
-        alert.showAndWait();
-    }
-
-    private void styleAlert(Alert alert) {
-        // Apply dark theme styling to alerts
-        alert.getDialogPane().setStyle(
-            "-fx-background-color: #0D1117; " +
-            "-fx-border-color: rgba(255,255,255,0.1); " +
-            "-fx-border-radius: 8; " +
-            "-fx-background-radius: 8;"
-        );
-        alert.getDialogPane().lookup(".content.label").setStyle(
-            "-fx-text-fill: #E5E7EB; -fx-font-size: 13px;"
-        );
+        AppDialog.message(coursesTable, Alert.AlertType.ERROR, "Error", message).showAndWait();
     }
 }

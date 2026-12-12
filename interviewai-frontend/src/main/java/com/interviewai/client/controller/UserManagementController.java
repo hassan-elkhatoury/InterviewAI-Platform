@@ -1,5 +1,6 @@
 package com.interviewai.client.controller;
 
+import com.interviewai.client.util.AppDialog;
 import java.io.File;
 import java.io.IOException;
 import com.interviewai.client.api.ApiException;
@@ -536,13 +537,8 @@ public class UserManagementController {
     public void onSuspendUser(ActionEvent event) {
         if (selectedUser == null) return;
         
-        Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
-        confirm.setTitle("Confirm Suspension");
-        confirm.setHeaderText(null);
-        confirm.setContentText("Are you sure you want to suspend user '" + selectedUser.getUsername() + "'?");
-        
-        Optional<ButtonType> result = confirm.showAndWait();
-        if (result.isPresent() && result.get() == ButtonType.OK) {
+        if (AppDialog.confirm(userTable, "Suspend user?",
+                "Suspend access for " + selectedUser.getUsername() + "?", "Suspend")) {
             try {
                 userManagementGateway.suspendUser(selectedUser.getId());
                 selectedUser.setActive(false);
@@ -559,13 +555,8 @@ public class UserManagementController {
     public void onActivateUser(ActionEvent event) {
         if (selectedUser == null) return;
         
-        Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
-        confirm.setTitle("Confirm Activation");
-        confirm.setHeaderText(null);
-        confirm.setContentText("Are you sure you want to activate user '" + selectedUser.getUsername() + "'?");
-        
-        Optional<ButtonType> result = confirm.showAndWait();
-        if (result.isPresent() && result.get() == ButtonType.OK) {
+        if (AppDialog.confirm(userTable, "Activate user?",
+                "Activate access for " + selectedUser.getUsername() + "?", "Activate")) {
             try {
                 userManagementGateway.activateUser(selectedUser.getId());
                 selectedUser.setActive(true);
@@ -582,13 +573,8 @@ public class UserManagementController {
     public void onResetXP(ActionEvent event) {
         if (selectedUser == null) return;
         
-        Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
-        confirm.setTitle("Reset XP");
-        confirm.setHeaderText("Reset XP for " + selectedUser.getUsername());
-        confirm.setContentText("This will reset all XP to zero. This cannot be undone!");
-        
-        Optional<ButtonType> result = confirm.showAndWait();
-        if (result.isPresent() && result.get() == ButtonType.OK) {
+        if (AppDialog.confirm(userTable, "Reset XP?",
+                "Permanently reset all XP to zero for " + selectedUser.getUsername() + "?", "Reset XP")) {
             try {
                 userManagementGateway.resetUserXP(selectedUser.getId());
                 selectedUser.setTotalXP(0);
@@ -605,13 +591,8 @@ public class UserManagementController {
     public void onResetProgress(ActionEvent event) {
         if (selectedUser == null) return;
         
-        Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
-        confirm.setTitle("Reset Progress");
-        confirm.setHeaderText("Reset All Progress for " + selectedUser.getUsername());
-        confirm.setContentText("This will reset all XP, course progress, and chapter completions. This cannot be undone!");
-        
-        Optional<ButtonType> result = confirm.showAndWait();
-        if (result.isPresent() && result.get() == ButtonType.OK) {
+        if (AppDialog.confirm(userTable, "Reset all progress?",
+                "Permanently reset XP, course progress and chapter completions for " + selectedUser.getUsername() + "?", "Reset progress")) {
             try {
                 userManagementGateway.resetUserProgress(selectedUser.getId());
                 selectedUser.setTotalXP(0);
@@ -629,9 +610,9 @@ public class UserManagementController {
     public void onEditProfile(ActionEvent event) {
         if (selectedUser == null) return;
         
-        Dialog<ButtonType> dialog = new Dialog<>();
-        dialog.setTitle("Edit User");
-        dialog.setHeaderText("Edit user: " + selectedUser.getUsername());
+        Dialog<ButtonType> dialog = AppDialog.create(userTable, "Edit " + selectedUser.getUsername(),
+                460, ButtonType.CANCEL, ButtonType.APPLY);
+        ((Button) dialog.getDialogPane().lookupButton(ButtonType.APPLY)).setText("Save changes");
         
         // Create form
         GridPane grid = new GridPane();
@@ -652,14 +633,15 @@ public class UserManagementController {
         
         grid.add(new Label("Email:"), 0, 0);
         grid.add(emailField, 1, 0);
+        GridPane.setHgrow(emailField, javafx.scene.layout.Priority.ALWAYS);
+        roleCombo.setMaxWidth(Double.MAX_VALUE);
         grid.add(new Label("Role:"), 0, 1);
         grid.add(roleCombo, 1, 1);
         
         dialog.getDialogPane().setContent(grid);
-        dialog.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
         
         Optional<ButtonType> result = dialog.showAndWait();
-        if (result.isPresent() && result.get() == ButtonType.OK) {
+        if (result.isPresent() && result.get() == ButtonType.APPLY) {
             try {
                 // Update email
                 if (!emailField.getText().equals(selectedUser.getEmail())) {
@@ -706,18 +688,10 @@ public class UserManagementController {
     // =============== Helpers ===============
     
     private void showSuccess(String message) {
-        Alert alert = new Alert(Alert.AlertType.INFORMATION);
-        alert.setTitle("Success");
-        alert.setHeaderText(null);
-        alert.setContentText(message);
-        alert.showAndWait();
+        AppDialog.message(userTable, Alert.AlertType.INFORMATION, "Success", message).showAndWait();
     }
     
     private void showError(String message) {
-        Alert alert = new Alert(Alert.AlertType.ERROR);
-        alert.setTitle("Error");
-        alert.setHeaderText(null);
-        alert.setContentText(message);
-        alert.showAndWait();
+        AppDialog.message(userTable, Alert.AlertType.ERROR, "Error", message).showAndWait();
     }
 }

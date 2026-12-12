@@ -1,5 +1,10 @@
 package com.interviewai.client.controller;
 
+import com.interviewai.client.model.Question;
+import com.interviewai.client.util.AppDialog;
+import com.interviewai.client.util.Routes;
+import javafx.scene.control.Alert;
+import java.util.List;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.fxml.Initializable;
@@ -41,8 +46,18 @@ public class MainLayoutController implements Initializable {
      * @param activeButton Name of the button to highlight in sidebar (e.g., "dashboard", "progress")
      */
     public void loadContent(String fxmlPath, String activeButton) {
+        loadContent(new FXMLLoader(getClass().getResource(fxmlPath)), activeButton);
+    }
+
+    void startReview(List<Question> questions) {
+        if (questions.isEmpty()) return;
+        FXMLLoader loader = new FXMLLoader(getClass().getResource(Routes.LESSON));
+        loader.setControllerFactory(type -> new LessonController(questions));
+        loadContent(loader, "review");
+    }
+
+    private void loadContent(FXMLLoader loader, String activeButton) {
         try {
-            FXMLLoader loader = new FXMLLoader(getClass().getResource(fxmlPath));
             Parent content = loader.load();
             
             // Store the controller for later access
@@ -58,10 +73,12 @@ public class MainLayoutController implements Initializable {
                 sidebarController.updateLessonButtonVisibility();
             }
             
-            System.out.println("Loaded content: " + fxmlPath);
+            System.out.println("Loaded content: " + loader.getLocation());
         } catch (IOException e) {
-            System.err.println("Error loading content: " + fxmlPath);
+            System.err.println("Error loading content: " + loader.getLocation());
             e.printStackTrace();
+            AppDialog.message(contentArea, Alert.AlertType.ERROR, "Couldn’t open " + activeButton,
+                    "Please try again.").showAndWait();
         }
     }
 

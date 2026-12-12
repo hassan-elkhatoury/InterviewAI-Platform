@@ -42,7 +42,8 @@
 
                     <!-- Primary button -->
                     <Button fx:id="loginButton" defaultButton="true" maxWidth="Infinity" onAction="#onLogin" styleClass="btn-primary-blue" text="LOGIN" />
-                            <Button onAction="#onForgotPassword" styleClass="button-link" text="Forgot?" />                    <!-- Divider -->
+                    <Button fx:id="forgotPasswordButton" onAction="#onForgotPassword" styleClass="button-link" text="Forgot password?" />
+                    <!-- Divider -->
                     <HBox alignment="CENTER" spacing="10">
                         <Label styleClass="divider-label" text="OU" />
                     </HBox>

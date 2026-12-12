@@ -1,7 +1,8 @@
 package com.interviewai.client.controller;
 
+import com.interviewai.client.util.AppDialog;
 import com.interviewai.client.api.CourseGateway;
-import com.interviewai.client.api.OnboardingGateway;
+import com.interviewai.client.api.ApiException;
 import com.interviewai.client.api.UserGateway;
 import com.interviewai.client.model.User;
 import com.interviewai.client.service.AuthService;
@@ -33,7 +34,8 @@ public class LoginController {
         String username = usernameField.getText();
         String password = passwordField.getText();
         if (username == null || username.isBlank() || password == null || password.isBlank()) {
-            new Alert(Alert.AlertType.WARNING, "Username and password are required.").showAndWait();
+            AppDialog.message(usernameField, Alert.AlertType.WARNING, "Missing credentials",
+                    "Enter your username and password to continue.").showAndWait();
             return;
         }
         SessionContext.clear();
@@ -59,12 +61,23 @@ public class LoginController {
                 String route = result.user().hasRole("ROLE_ADMIN") ? Routes.ADMIN : result.hasCourses() ? Routes.DASHBOARD : Routes.ONBOARDING;
                 SceneNavigator.switchTo(stage, route, stage.getWidth() - 15, stage.getHeight() - 38);
             } catch (Exception failure) {
-                new Alert(Alert.AlertType.ERROR, "Failed to open the next screen: " + failure.getMessage()).showAndWait();
+                AppDialog.message(loginButton, Alert.AlertType.ERROR, "Couldn’t open the next screen",
+                        failure.getMessage()).showAndWait();
             }
         });
         task.setOnFailed(e -> {
-            loginButton.setDisable(false); SessionContext.clear();
-            new Alert(Alert.AlertType.ERROR, task.getException().getMessage()).showAndWait();
+            loginButton.setDisable(false);
+            SessionContext.clear();
+            Throwable failure = task.getException();
+            boolean invalidCredentials = failure instanceof ApiException api && api.getStatus() == 401;
+            String message = invalidCredentials
+                    ? "Check your username and password, then try again."
+                    : failure.getMessage();
+            AppDialog.message(loginButton, Alert.AlertType.ERROR, "Sign-in failed", message).showAndWait();
+            if (invalidCredentials) {
+                passwordField.requestFocus();
+                passwordField.selectAll();
+            }
         });
         Thread worker = new Thread(task, "sign-in"); worker.setDaemon(true); worker.start();
     }
@@ -75,17 +88,14 @@ public class LoginController {
             Stage stage = (Stage) usernameField.getScene().getWindow();
             SceneNavigator.switchTo(stage, Routes.CREATE_ACCOUNT, stage.getWidth()-15, stage.getHeight()-38);
         } catch (Exception ex) {
-            Alert err = new Alert(Alert.AlertType.ERROR, "Failed to open Create Account: " + ex.getMessage());
-            err.showAndWait();
+            AppDialog.message(usernameField, Alert.AlertType.ERROR, "Couldn’t open registration",
+                    ex.getMessage()).showAndWait();
         }
     }
 
     @FXML
     private void onForgotPassword(ActionEvent event) {
-        Alert a = new Alert(Alert.AlertType.INFORMATION);
-        a.setTitle("Password Help");
-        a.setHeaderText("Forgot password");
-        a.setContentText("Password reset isn't set up yet. Please contact your administrator.");
-        a.showAndWait();
+        AppDialog.message(usernameField, Alert.AlertType.INFORMATION, "Forgot your password?",
+                "Contact your administrator to reset your password.").showAndWait();
     }
 }

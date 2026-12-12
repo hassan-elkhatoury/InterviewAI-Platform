@@ -1,5 +1,6 @@
 package com.interviewai.client.main;
 
+import com.interviewai.client.util.AppDialog;
 import javafx.application.Application;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
@@ -15,13 +16,11 @@ public class MainApp extends Application {
             primaryStage.setTitle("InterviewAI");
             primaryStage.setScene(new Scene(root));
             primaryStage.show();
+            WindowsTitleBar.apply(primaryStage.getTitle());
         } catch (Exception e) {
             e.printStackTrace();
-            Alert a = new Alert(Alert.AlertType.ERROR);
-            a.setTitle("Startup Error");
-            a.setHeaderText("Failed to load initial view");
-            a.setContentText(String.valueOf(e.getMessage()));
-            a.showAndWait();
+            AppDialog.message(null, Alert.AlertType.ERROR, "Couldn’t start InterviewAI",
+                    e.getMessage()).showAndWait();
         }
     }
 

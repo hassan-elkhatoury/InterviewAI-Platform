@@ -1,5 +1,6 @@
 package com.interviewai.client.controller;
 
+import com.interviewai.client.util.AppDialog;
 import java.net.URL;
 import com.interviewai.client.api.ApiException;
 import java.util.ResourceBundle;
@@ -19,7 +20,6 @@ import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
-import javafx.scene.control.TextInputDialog;
 
 /**
  * Controller for the user profile screen.
@@ -303,49 +303,45 @@ public class ProfileController implements Initializable {
      */
     @FXML
     private void onDeleteAccount() {
-        Alert confirmDialog = new Alert(Alert.AlertType.WARNING);
-        confirmDialog.setTitle("Delete Account");
-        confirmDialog.setHeaderText("Are you sure?");
-        confirmDialog.setContentText("Deleting your account will permanently remove all your data and cannot be undone.");
-        
-        confirmDialog.getButtonTypes().setAll(ButtonType.CANCEL, ButtonType.OK);
-        
-        var result = confirmDialog.showAndWait();
-        
-        if (result.isPresent() && result.get() == ButtonType.OK) {
-            // Show password confirmation dialog
-            TextInputDialog passwordDialog = new TextInputDialog();
-            passwordDialog.setTitle("Confirm Account Deletion");
-            passwordDialog.setHeaderText("Enter your password to confirm:");
-            passwordDialog.setContentText("Password:");
-            
-            var passwordResult = passwordDialog.showAndWait();
-            
-            if (passwordResult.isPresent()) {
-                String enteredPassword = passwordResult.get();
-                
-                if (enteredPassword.isEmpty()) {
-                    showAlert(Alert.AlertType.WARNING, "Validation Error", "Password Required", 
-                        "Please enter your password to confirm account deletion.");
-                    return;
-                }
-                
-                try {
-                    if (!userGateway.validateCredentials(currentUser.getUsername(), enteredPassword)) {
-                        showAlert(Alert.AlertType.ERROR, "Authentication Error", "Incorrect Password", 
-                            "The password you entered is incorrect.");
-                        return;
-                    }
-                    
-                    showAlert(Alert.AlertType.INFORMATION, "Account Deletion Pending", "Success", 
-                        "Your account deletion request has been received. Please contact support to complete the process.");
-                    
-                } catch (ApiException e) {
-                    System.err.println("Error validating password: " + e.getMessage());
-                    showAlert(Alert.AlertType.ERROR, "Database Error", "Failed to Delete Account", 
-                        e.getMessage());
-                }
+        if (!AppDialog.confirm(deleteAccountButton, "Delete your account?",
+                "Deleting your account permanently removes all your data. This cannot be undone.",
+                "Continue")) {
+            return;
+        }
+
+        var passwordDialog = AppDialog.create(deleteAccountButton, "Confirm account deletion",
+                440, ButtonType.CANCEL, ButtonType.OK);
+        PasswordField password = new PasswordField();
+        password.setPromptText("Enter your password");
+        password.setAccessibleText("Account password");
+        passwordDialog.getDialogPane().setContent(new javafx.scene.layout.VBox(8,
+                new Label("Enter your password to confirm."), password));
+        ((Button) passwordDialog.getDialogPane().lookupButton(ButtonType.OK)).setText("Confirm");
+        passwordDialog.setOnShown(event -> password.requestFocus());
+        if (passwordDialog.showAndWait().orElse(ButtonType.CANCEL) != ButtonType.OK) return;
+
+        String enteredPassword = password.getText();
+
+        if (enteredPassword.isEmpty()) {
+            showAlert(Alert.AlertType.WARNING, "Validation Error", "Password Required",
+                "Please enter your password to confirm account deletion.");
+            return;
+        }
+
+        try {
+            if (!userGateway.validateCredentials(currentUser.getUsername(), enteredPassword)) {
+                showAlert(Alert.AlertType.ERROR, "Authentication Error", "Incorrect Password",
+                    "The password you entered is incorrect.");
+                return;
             }
+
+            showAlert(Alert.AlertType.INFORMATION, "Account Deletion Pending", "Success",
+                "Your account deletion request has been received. Please contact support to complete the process.");
+
+        } catch (ApiException e) {
+            System.err.println("Error validating password: " + e.getMessage());
+            showAlert(Alert.AlertType.ERROR, "Database Error", "Failed to Delete Account",
+                e.getMessage());
         }
     }
 
@@ -353,11 +349,7 @@ public class ProfileController implements Initializable {
      * Show an alert dialog
      */
     private void showAlert(Alert.AlertType type, String title, String header, String message) {
-        Alert alert = new Alert(type);
-        alert.setTitle(title);
-        alert.setHeaderText(header);
-        alert.setContentText(message);
-        alert.showAndWait();
+        AppDialog.message(nameField, type, header == null ? title : header, message).showAndWait();
     }
 
     /**

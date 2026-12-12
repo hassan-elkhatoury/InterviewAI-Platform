@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.layout.StackPane?>
 
 <!-- Main Layout with Persistent Sidebar -->
@@ -8,12 +9,15 @@
     
     <!-- LEFT: Persistent Sidebar -->
     <left>
-        <fx:include fx:id="sidebar" source="SidebarComponent.fxml" />
+        <ScrollPane fitToWidth="true" fitToHeight="true" prefWidth="216" minWidth="216" maxWidth="216"
+                    hbarPolicy="NEVER" vbarPolicy="AS_NEEDED" styleClass="sidebar-scroll">
+            <fx:include fx:id="sidebar" source="SidebarComponent.fxml" />
+        </ScrollPane>
     </left>
 
     <!-- CENTER: Dynamic Content Area -->
     <center>
-        <StackPane fx:id="contentArea" />
+        <StackPane fx:id="contentArea" minWidth="0" minHeight="0" />
     </center>
     
 </BorderPane>

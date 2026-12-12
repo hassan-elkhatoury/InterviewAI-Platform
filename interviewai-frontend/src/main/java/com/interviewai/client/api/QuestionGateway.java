@@ -22,20 +22,20 @@ public class QuestionGateway {
         .orElseThrow();
   }
 
-  private boolean needsReview(Question q) {
+  public static boolean needsReview(Question q) {
     return q.getStatus() == Question.QuestionStatus.INCORRECT
         || q.getStatus() == Question.QuestionStatus.IN_PROGRESS;
   }
 
   public List<Question> getIncorrectQuestionsByChapterId(int id) {
-    return getQuestionsByChapterId(id).stream().filter(this::needsReview).toList();
+    return getQuestionsByChapterId(id).stream().filter(QuestionGateway::needsReview).toList();
   }
 
   public List<Question> getIncorrectQuestionsByCourseId(int id) {
     return new CourseProgressGateway()
         .getCourseById(id).getChapters().stream()
             .flatMap(c -> c.getQuestions().stream())
-            .filter(this::needsReview)
+            .filter(QuestionGateway::needsReview)
             .toList();
   }
 }

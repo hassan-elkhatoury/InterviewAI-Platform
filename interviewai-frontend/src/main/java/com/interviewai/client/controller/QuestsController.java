@@ -1,11 +1,13 @@
 package com.interviewai.client.controller;
 
+import com.interviewai.client.util.AppDialog;
 import com.interviewai.client.api.ProgressGateway;
 import com.interviewai.client.model.User;
 import com.interviewai.client.util.SessionContext;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
 import javafx.fxml.FXML;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressBar;
@@ -63,7 +65,8 @@ public class QuestsController {
                 }
             }
         } catch (ApiException e) {
-            new javafx.scene.control.Alert(javafx.scene.control.Alert.AlertType.ERROR, e.getMessage()).showAndWait();
+            AppDialog.message(totalXpLabel, Alert.AlertType.ERROR, "Couldn’t load quests",
+                    e.getMessage()).showAndWait();
         }
     }
 

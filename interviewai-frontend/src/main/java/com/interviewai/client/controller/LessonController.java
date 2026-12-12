@@ -19,6 +19,9 @@ import com.interviewai.client.util.SessionContext;
 
 import javafx.animation.PauseTransition;
 import javafx.fxml.FXML;
+import com.interviewai.client.util.ResponsiveColumns;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.layout.GridPane;
 import javafx.fxml.Initializable;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
@@ -63,6 +66,8 @@ public class LessonController implements Initializable {
     @FXML private javafx.scene.layout.StackPane toastOverlay;
     
     // AI Validation Panel Components
+    @FXML private GridPane lessonColumns;
+    @FXML private ScrollPane lessonScroll;
     @FXML private VBox aiValidationPanel;
     @FXML private VBox aiTipsBox;
     @FXML private VBox aiLoadingBox;
@@ -93,6 +98,18 @@ public class LessonController implements Initializable {
     private ProgressGateway progressGateway;
     private InterviewService aiService;
     private List<Question> questions;
+    private final boolean reviewing;
+
+    public LessonController() {
+        reviewing = false;
+        questions = new ArrayList<>();
+    }
+
+    LessonController(List<Question> reviewQuestions) {
+        reviewing = true;
+        questions = List.copyOf(reviewQuestions);
+    }
+
     private int currentQuestionIndex = 0;
     private Question currentQuestion;
     private List<ButtonBase> choiceControls;
@@ -109,6 +126,10 @@ public class LessonController implements Initializable {
 
     @Override
     public void initialize(URL location, ResourceBundle resources) {
+        ResponsiveColumns.configure(lessonColumns, aiValidationPanel);
+        shortAnswerField.textProperty().addListener((observable, oldText, text) -> {
+            if (!evaluating && shortAnswerBox.isManaged()) submitButton.setDisable(text.isBlank());
+        });
         critiqueArea.sceneProperty().addListener((observable, oldScene, newScene) -> {
             if (oldScene != null && newScene == null) cancelEvaluation();
         });
@@ -124,8 +145,12 @@ public class LessonController implements Initializable {
             aiService = null;
         }
         
-        questions = new ArrayList<>();
         choiceControls = new ArrayList<>();
+        if (reviewing) {
+            finishButton.setText("Finish review");
+            displayQuestion(0);
+            return;
+        }
 
         // Record activity to update streak immediately when lesson is opened
         recordActivity();
@@ -246,10 +271,12 @@ public class LessonController implements Initializable {
                 completedCount++;
             }
         }
+        // Review questions already have a status from their previous attempt.
+        if (reviewing) completedCount = index;
         int progressBasedNumber = completedCount + 1;
 
         // Update header
-        chapterTitleLabel.setText("Chapter Questions");
+        chapterTitleLabel.setText(reviewing ? "Review questions" : "Chapter Questions");
         questionProgressLabel.setText("Question " + progressBasedNumber + " of " + questions.size());
         
         // Update progress bar based on completed count
@@ -287,12 +314,14 @@ public class LessonController implements Initializable {
     feedbackBanner.setVisible(false);
     feedbackBanner.setManaged(false);
 
-    // Hide next and finish buttons
-    nextButton.setVisible(false);
-    nextButton.setManaged(false);
-
-    finishButton.setVisible(false);
-    finishButton.setManaged(false);
+        boolean lastQuestion = index == questions.size() - 1;
+        nextButton.setVisible(!lastQuestion);
+        nextButton.setManaged(!lastQuestion);
+        finishButton.setVisible(lastQuestion);
+        finishButton.setManaged(lastQuestion);
+        nextButton.setDisable(true);
+        finishButton.setDisable(true);
+        lessonScroll.setVvalue(0);
     }
 
     /**
@@ -310,21 +339,11 @@ public class LessonController implements Initializable {
                 shortAnswerBox.setManaged(true);
                 shortAnswerField.clear();
                 
-                // Remove any existing listeners to avoid duplicates
-                shortAnswerField.textProperty().removeListener((observable, oldValue, newValue) -> {});
-                
-                // Add text listener to enable submit button when user types something
-                shortAnswerField.textProperty().addListener((observable, oldValue, newValue) -> {
-                    boolean hasText = newValue != null && !newValue.trim().isEmpty();
-                    submitButton.setVisible(hasText);
-                    submitButton.setManaged(hasText);
-                });
-                
-                // Initially hide submit button for short answer
-                submitButton.setVisible(false);
-                submitButton.setManaged(false);
-            shortAnswerField.setEditable(true); // Re-enable editing
-            shortAnswerField.setStyle("");      // Clear any validation styles
+                submitButton.setVisible(true);
+                submitButton.setManaged(true);
+                submitButton.setDisable(true);
+                shortAnswerField.setEditable(true);
+                shortAnswerField.setStyle("");
             }
             // Hide choices
             choicesContainer.setVisible(false);
@@ -341,6 +360,7 @@ public class LessonController implements Initializable {
         choicesContainer.setManaged(true);
 
         // Show submit button for multiple choice questions
+        submitButton.setDisable(false);
         submitButton.setVisible(true);
         submitButton.setManaged(true);
 
@@ -388,7 +408,9 @@ public class LessonController implements Initializable {
         // Status icon (hidden initially)
         Label statusIcon = new Label();
         statusIcon.getStyleClass().add("choice-icon");
+        statusIcon.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
         statusIcon.setVisible(false);
+        HBox.setHgrow(choiceLabel, javafx.scene.layout.Priority.ALWAYS);
 
         choiceBox.getChildren().addAll(control, choiceLabel, statusIcon);
 
@@ -601,47 +623,6 @@ public class LessonController implements Initializable {
     }
 
     /**
-     * Highlight correct and incorrect choices
-     */
-    private void highlightChoices(boolean userWasCorrect) {
-        String correctAnswer = currentQuestion.getCorrectAnswer();
-
-        for (int i = 0; i < choicesContainer.getChildren().size(); i++) {
-            HBox choiceBox = (HBox) choicesContainer.getChildren().get(i);
-            ButtonBase control = choiceControls.get(i);  // Changed from choiceToggles
-            String choiceText = (String) control.getUserData();
-            Label statusIcon = (Label) choiceBox.getChildren().get(2);
-
-            boolean isCorrectChoice = choiceText.contains(correctAnswer) || correctAnswer.contains(choiceText.substring(0, Math.min(choiceText.length(), 3)));
-            
-            boolean isSelected = false;
-            if (control instanceof RadioButton) {
-                isSelected = ((RadioButton) control).isSelected();
-            } else if (control instanceof CheckBox) {
-                isSelected = ((CheckBox) control).isSelected();
-            }
-
-            if (isCorrectChoice) {
-                choiceBox.getStyleClass().add("choice-box-correct");
-                statusIcon.setText("✓");
-                statusIcon.getStyleClass().add("choice-icon-correct");
-                statusIcon.setVisible(true);
-            } else if (isSelected) {
-                choiceBox.getStyleClass().add("choice-box-incorrect");
-                statusIcon.setText("✗");
-                statusIcon.getStyleClass().add("choice-icon-incorrect");
-                statusIcon.setVisible(true);
-            }
-
-            // Disable all choices after submission
-            control.setDisable(true);
-            choiceBox.setOnMouseClicked(null);
-        }
-    }
-
-   
-
-    /**
      * Navigate to next question
      */
     @FXML
@@ -660,6 +641,10 @@ public class LessonController implements Initializable {
             
         if (mainLayout != null) {
             
+            if (reviewing) {
+                mainLayout.loadContent("/fxml/ReviewView.fxml", "review");
+                return;
+            }
             mainLayout.loadContent("/fxml/DashboardContent.fxml", "dashboard");
             
             // Refresh dashboard chapter progress after a short delay to ensure view is loaded
@@ -825,6 +810,7 @@ public class LessonController implements Initializable {
         final Question submittedQuestion = currentQuestion;
         final String answer = userAnswer;
         evaluating = true;
+        choicesContainer.setDisable(true);
         critiqueArea.clear(); critiqueArea.setVisible(true); critiqueArea.setManaged(true);
         cancelEvaluationButton.setVisible(true); cancelEvaluationButton.setManaged(true);
         User evaluatingUser = SessionContext.getCurrentUser();
@@ -839,11 +825,12 @@ public class LessonController implements Initializable {
             }));
         evaluationStream.whenComplete((result, failure) -> javafx.application.Platform.runLater(() -> {
             evaluating = false;
+            choicesContainer.setDisable(false);
             cancelEvaluationButton.setVisible(false); cancelEvaluationButton.setManaged(false);
             if (SessionContext.getCurrentUser() != evaluatingUser) return;
             if (failure != null) {
                 if (aiLoadingBox != null) { aiLoadingBox.setVisible(false); aiLoadingBox.setManaged(false); }
-                submitButton.setDisable(false); nextButton.setDisable(false); finishButton.setDisable(false);
+                submitButton.setDisable(false);
                 if (shortAnswerField != null) shortAnswerField.setEditable(true);
                 Throwable cause = failure;
                 while (cause.getCause() != null) cause = cause.getCause();
@@ -860,18 +847,24 @@ public class LessonController implements Initializable {
             boolean correct = result.score() >= 70;
             showFeedback(correct);
             showExplanation();
-            if (submittedQuestion.getQuestionType() == Question.QuestionType.MULTIPLE_CHOICE) highlightChoices(correct);
+            if (submittedQuestion.getQuestionType() == Question.QuestionType.MULTIPLE_CHOICE) {
+                ChoiceFeedback.show(choicesContainer, result.correctAnswer());
+            }
             questionStatusLabel.setText(correct ? "✓" : "✗");
             questionStatusLabel.setStyle(correct ? "-fx-text-fill: #10b981;" : "-fx-text-fill: #ef4444;");
-            if (aiScoreBox != null) { aiScoreBox.setVisible(true); aiScoreBox.setManaged(true); aiScoreLabel.setText(result.score() + "/100"); aiScoreBar.setProgress(result.score() / 100.0); }
+            if (aiScoreBox != null) {
+                aiScoreBox.setVisible(true);
+                aiScoreBox.setManaged(true);
+                aiScoreBox.pseudoClassStateChanged(javafx.css.PseudoClass.getPseudoClass("failed"), !correct);
+                aiScoreLabel.setText(result.score() + "/100");
+                aiScoreBar.setProgress(result.score() / 100.0);
+            }
             if (aiStrengthsBox != null) { aiStrengthsBox.setVisible(true); aiStrengthsBox.setManaged(true); aiStrengthsLabel.setText(result.strengths()); }
             if (aiImprovementsBox != null) { aiImprovementsBox.setVisible(true); aiImprovementsBox.setManaged(true); aiImprovementsLabel.setText(result.improvements()); }
             if (aiToggleButtonsBox != null) { aiToggleButtonsBox.setVisible(true); aiToggleButtonsBox.setManaged(true); }
             submitButton.setVisible(false); submitButton.setManaged(false); submitButton.setDisable(false);
             nextButton.setDisable(false); finishButton.setDisable(false);
-            boolean hasNext = currentQuestionIndex < questions.size() - 1;
-            nextButton.setVisible(hasNext); nextButton.setManaged(hasNext);
-            finishButton.setVisible(!hasNext); finishButton.setManaged(!hasNext);
+            (nextButton.isManaged() ? nextButton : finishButton).requestFocus();
         }));
     }
 

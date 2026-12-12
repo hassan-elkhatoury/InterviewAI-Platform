@@ -1,0 +1,77 @@
+.app-dialog {
+    -fx-background-radius: 16;
+    -fx-border-radius: 16;
+    -fx-background-insets: 0;
+    -fx-base: #1d2631;
+    -fx-control-inner-background: #101720;
+    -fx-accent: #117353;
+    -fx-background-color: #151b23;
+    -fx-border-color: #394656;
+    -fx-padding: 22 24 18 24;
+    -fx-font-family: "Segoe UI";
+    -fx-font-size: 14px;
+}
+.app-dialog .dialog-title {
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #f1f5f9;
+}
+.app-dialog > .content { -fx-padding: 14 0 20 0; }
+.app-dialog .label { -fx-text-fill: #dce5ef; }
+.app-dialog .button-bar { -fx-padding: 12 0 0 0; -fx-border-color: #303a47 transparent transparent transparent; }
+.app-dialog .button {
+    -fx-background-color: #26313e;
+    -fx-text-fill: #e4edf6;
+    -fx-font-weight: bold;
+    -fx-background-radius: 7;
+    -fx-border-radius: 7;
+    -fx-border-color: transparent;
+    -fx-padding: 8 16;
+    -fx-cursor: hand;
+}
+.app-dialog .button:hover { -fx-background-color: #344355; }
+.app-dialog .button:focused { -fx-border-color: #94c7ff; }
+.app-dialog .dialog-primary { -fx-background-color: #117353; -fx-text-fill: white; }
+.app-dialog .dialog-primary:hover { -fx-background-color: #148561; }
+.app-dialog .course-card {
+    -fx-padding: 16;
+    -fx-background-color: #1d2631;
+    -fx-border-color: #344151;
+    -fx-background-radius: 10;
+    -fx-border-radius: 10;
+}
+.app-dialog .course-date { -fx-text-fill: #aebdcd; -fx-font-size: 12px; }
+.app-dialog .track-kind { -fx-text-fill: #88d9b5; -fx-font-size: 12px; -fx-font-weight: bold; }
+.app-dialog .course-name { -fx-text-fill: #f1f5f9; -fx-font-size: 15px; }
+.app-dialog .scroll-bar, .app-dialog .scroll-bar .track { -fx-background-color: #151b23; }
+.app-dialog .scroll-bar .thumb { -fx-background-color: #46566a; -fx-background-radius: 5; }
+.app-dialog .dialog-icon {
+    -fx-alignment: center;
+    -fx-pref-width: 34;
+    -fx-pref-height: 34;
+    -fx-background-radius: 10;
+    -fx-background-color: #173b39;
+    -fx-text-fill: #6ee7bd;
+    -fx-font-size: 19px;
+    -fx-font-weight: bold;
+}
+.app-dialog .dialog-icon.warning { -fx-background-color: #423423; -fx-text-fill: #ffc773; }
+.app-dialog .dialog-icon.error { -fx-background-color: #462933; -fx-text-fill: #ff9da9; }
+.app-dialog .dialog-icon.confirmation { -fx-background-color: #203751; -fx-text-fill: #95c9ff; }
+.app-dialog .scroll-pane, .app-dialog .viewport, .app-dialog .corner { -fx-background-color: transparent; }
+.app-dialog .dialog-message { -fx-line-spacing: 3; -fx-text-fill: #c5d2e2; }
+.app-dialog .text-field, .app-dialog .combo-box {
+    -fx-background-color: #101720;
+    -fx-background-radius: 8;
+    -fx-border-color: #3c5066;
+    -fx-border-radius: 8;
+    -fx-text-fill: #f1f5f9;
+    -fx-prompt-text-fill: #9bafc5;
+    -fx-padding: 8 12;
+}
+.app-dialog .text-field:focused, .app-dialog .combo-box:focused { -fx-border-color: #65baff; }
+.app-dialog .combo-box .list-cell { -fx-text-fill: #f1f5f9; -fx-padding: 0; }
+.app-dialog .combo-box .arrow { -fx-background-color: #93b3cc; }
+.combo-box-popup .list-view { -fx-background-color: #354457; -fx-padding: 1; }
+.combo-box-popup .list-cell { -fx-background-color: #1d2631; -fx-text-fill: #f1f5f9; -fx-padding: 8 12; }
+.combo-box-popup .list-cell:filled:hover, .combo-box-popup .list-cell:filled:selected { -fx-background-color: #175347; }

@@ -1,5 +1,6 @@
 package com.interviewai.client.controller;
 
+import com.interviewai.client.util.AppDialog;
 import com.interviewai.client.api.UserGateway;
 import com.interviewai.client.util.Routes;
 import com.interviewai.client.util.SceneNavigator;
@@ -32,21 +33,25 @@ public class CreateAccountController {
         String email = emailField.getText();
         String password = passwordField.getText();
         if (username == null || username.isBlank() || password == null || password.isBlank()) {
-            new Alert(Alert.AlertType.WARNING, "Username and password are required.").showAndWait();
+            AppDialog.message(usernameField, Alert.AlertType.WARNING, "Missing credentials",
+                    "Enter your username and password to continue.").showAndWait();
             return;
         }
 
         try {
             boolean ok = userGateway.createUser(username, email, password, "CANDIDATE");
             if (ok) {
-                new Alert(Alert.AlertType.INFORMATION, "Account created. You can now sign in.").showAndWait();
+                AppDialog.message(usernameField, Alert.AlertType.INFORMATION, "Account created",
+                        "You can now sign in.").showAndWait();
                 Stage stage = (Stage) usernameField.getScene().getWindow();
                 SceneNavigator.switchTo(stage, Routes.LOGIN, stage.getWidth()-15, stage.getHeight()-38);
             } else {
-                new Alert(Alert.AlertType.ERROR, "Username already exists or could not create account.").showAndWait();
+                AppDialog.message(usernameField, Alert.AlertType.ERROR, "Couldn’t create account",
+                        "That username may already be taken. Try another username.").showAndWait();
             }
         } catch (Exception e) {
-            new Alert(Alert.AlertType.ERROR, "Failed to create account: " + e.getMessage()).showAndWait();
+            AppDialog.message(usernameField, Alert.AlertType.ERROR, "Couldn’t create account",
+                    e.getMessage()).showAndWait();
         }
     }
 
@@ -56,7 +61,8 @@ public class CreateAccountController {
             Stage stage = (Stage) usernameField.getScene().getWindow();
             SceneNavigator.switchTo(stage, Routes.LOGIN, stage.getWidth()-15, stage.getHeight()-38);
         } catch (Exception e) {
-            new Alert(Alert.AlertType.ERROR, "Failed to go back: " + e.getMessage()).showAndWait();
+            AppDialog.message(usernameField, Alert.AlertType.ERROR, "Couldn’t return to sign-in",
+                    e.getMessage()).showAndWait();
         }
     }
 }

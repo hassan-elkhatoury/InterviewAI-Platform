@@ -1,5 +1,6 @@
 package com.interviewai.client.controller;
 
+import com.interviewai.client.util.AppDialog;
 import com.interviewai.client.api.GoalGateway;
 import com.interviewai.client.model.User;
 import com.interviewai.client.model.UserGoal;
@@ -274,24 +275,17 @@ public class EditGoalsDialogController implements Initializable {
      * Handle delete goal
      */
     private void onDeleteGoal(UserGoal goal) {
-        Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
-        confirm.setTitle("Delete Goal");
-        confirm.setHeaderText("Are you sure you want to delete this goal?");
-        confirm.setContentText(goal.getGoalName());
-
-        confirm.showAndWait().ifPresent(response -> {
-            if (response == ButtonType.OK) {
-                try {
-                    goalGateway.deleteGoal(goal.getId());
-                    changesMade = true;
-                    loadExistingGoals();
-                    showSuccess("Goal deleted successfully!");
-                } catch (ApiException e) {
-                    e.printStackTrace();
-                    showError("Failed to delete goal: " + e.getMessage());
-                }
+        if (AppDialog.confirm(goalsListContainer, "Delete this goal?", goal.getGoalName(), "Delete goal")) {
+            try {
+                goalGateway.deleteGoal(goal.getId());
+                changesMade = true;
+                loadExistingGoals();
+                showSuccess("Goal deleted successfully!");
+            } catch (ApiException e) {
+                e.printStackTrace();
+                showError("Failed to delete goal: " + e.getMessage());
             }
-        });
+        }
     }
 
     /**
@@ -320,22 +314,14 @@ public class EditGoalsDialogController implements Initializable {
      * Show error alert
      */
     private void showError(String message) {
-        Alert alert = new Alert(Alert.AlertType.ERROR);
-        alert.setTitle("Error");
-        alert.setHeaderText(null);
-        alert.setContentText(message);
-        alert.showAndWait();
+        AppDialog.message(dialogHeader, Alert.AlertType.ERROR, "Error", message).showAndWait();
     }
 
     /**
      * Show success message
      */
     private void showSuccess(String message) {
-        Alert alert = new Alert(Alert.AlertType.INFORMATION);
-        alert.setTitle("Success");
-        alert.setHeaderText(null);
-        alert.setContentText(message);
-        alert.setOnHidden(e -> alert.close());
+        var alert = AppDialog.message(dialogHeader, Alert.AlertType.INFORMATION, "Success", message);
         alert.show();
         
         // Auto-close after 2 seconds

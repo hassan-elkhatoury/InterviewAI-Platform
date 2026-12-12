@@ -10,19 +10,20 @@
 <?import javafx.scene.control.Separator?>
 <?import javafx.scene.control.SeparatorMenuItem?>
 <?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.FlowPane?>
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
 
 <!-- Dashboard Content (without sidebar) -->
-<ScrollPane fitToHeight="true" fitToWidth="true" hbarPolicy="NEVER" styleClass="dashboard-scroll" vbarPolicy="AS_NEEDED" xmlns="http://javafx.com/javafx/20" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.interviewai.client.controller.DashboardController">
+<ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="dashboard-scroll" vbarPolicy="AS_NEEDED" xmlns="http://javafx.com/javafx/20" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.interviewai.client.controller.DashboardController">
     <VBox styleClass="content-wrapper">
 
         <!-- Enhanced Header Section -->
         <VBox styleClass="header-block">
             <HBox alignment="CENTER_LEFT" spacing="16">
-                <VBox spacing="8" HBox.hgrow="ALWAYS">
-                    <Label fx:id="welcomeTitleLabel" styleClass="page-title" text="Welcome back, Hassan! 👋" />
-                    <Label styleClass="page-subtitle" text="You're making great progress. Let's keep the momentum going!" wrapText="true" />
+                <VBox spacing="8" minWidth="0" HBox.hgrow="ALWAYS">
+                    <Label wrapText="true" fx:id="welcomeTitleLabel" styleClass="page-title" text="Welcome back, Hassan! 👋" />
                 </VBox>
                 
                 <!-- Course Actions Dropdown -->
@@ -37,32 +38,27 @@
                         <MenuItem text="⇄ Switch Course" onAction="#onSwitchCourse" />
                     </items>
                 </MenuButton>
-                
-                <VBox styleClass="header-badge">
-                    <Label fx:id="badgeLabel" styleClass="badge-label" text="LEVEL 0" />
-                    <Label fx:id="badgeSublabel" styleClass="badge-sublabel" text="Beginner" />
-                </VBox>
             </HBox>
         </VBox>
 
         <!-- Main Content Grid -->
-        <HBox alignment="TOP_LEFT" styleClass="section-grid">
+        <GridPane fx:id="dashboardColumns" hgap="20" vgap="24" minWidth="0">
 
             <!-- Left Column: Main Content -->
-            <VBox spacing="24" styleClass="main-column" HBox.hgrow="ALWAYS">
+            <VBox spacing="20" minWidth="0">
 
                 <!-- Enhanced Course Map Card -->
                 <VBox styleClass="card, course-map-card">
                     <VBox styleClass="card-header-enhanced">
                         <HBox alignment="CENTER_LEFT" spacing="12">
-                            <Label styleClass="card-icon-large" text="🗺" />
-                            <VBox spacing="6">
+                            <Label minWidth="-Infinity" styleClass="card-icon-large" text="🗺" />
+                            <VBox minWidth="0" HBox.hgrow="ALWAYS" spacing="6">
                                 <Label fx:id="courseTitleLabel" styleClass="card-title-large" text="Your Learning Journey" wrapText="true" />
                                 <Label fx:id="courseSubtitleLabel" styleClass="text-secondary" text="8 chapters • 3 completed" wrapText="true" />
                             </VBox>
                         </HBox>
                     </VBox>
-                    <ScrollPane fitToHeight="false" fitToWidth="true" hbarPolicy="AS_NEEDED" pannable="true" styleClass="map-scroll" vbarPolicy="NEVER">
+                    <ScrollPane fitToHeight="true" hbarPolicy="AS_NEEDED" pannable="true" styleClass="map-scroll" vbarPolicy="NEVER">
                         <HBox fx:id="stageTrack" alignment="CENTER_LEFT" spacing="36" styleClass="stage-track" />
                     </ScrollPane>
                 </VBox>
@@ -79,7 +75,7 @@
                         <Label fx:id="chapterTitleLabel" styleClass="chapter-title" text="Introduction to Behavioral Questions" wrapText="true" />
                         <Label fx:id="chapterSummaryLabel" styleClass="chapter-description" text="Learn the fundamentals of answering behavioral interview questions using the STAR method." wrapText="true" />
 
-                        <HBox alignment="CENTER_LEFT" spacing="20" styleClass="chapter-meta-row">
+                        <FlowPane alignment="CENTER_LEFT" hgap="20" vgap="12" styleClass="chapter-meta-row">
                             <VBox spacing="6" styleClass="meta-item">
                                 <Label styleClass="meta-label" text="PROGRESS" />
                                 <HBox alignment="CENTER_LEFT" spacing="8">
@@ -87,7 +83,6 @@
                                     <Label fx:id="chapterProgressLabel" styleClass="progress-text" text="4/10" />
                                 </HBox>
                             </VBox>
-                            <Region HBox.hgrow="ALWAYS" />
                             <Button fx:id="startChapterButton" onAction="#onStartChapter" styleClass="btn-primary, btn-large">
                                 <graphic>
                                     <HBox alignment="CENTER" spacing="8">
@@ -96,7 +91,7 @@
                                     </HBox>
                                 </graphic>
                             </Button>
-                        </HBox>
+                        </FlowPane>
                     </VBox>
                 </VBox>
 
@@ -118,7 +113,7 @@
             </VBox>
 
             <!-- Right Column: Enhanced Stats & Activities -->
-            <VBox spacing="24" styleClass="side-column">
+            <VBox fx:id="dashboardStats" spacing="20" minWidth="0">
 
                 <!-- Premium Stats Card -->
                 <VBox styleClass="card, stats-card">
@@ -128,29 +123,32 @@
                             <Label styleClass="card-title-medium" text="Your Performance" />
                         </HBox>
 
+                        <VBox styleClass="header-badge">
+                            <Label fx:id="badgeLabel" styleClass="badge-label" text="LEVEL 0" />
+                            <Label fx:id="badgeSublabel" styleClass="badge-sublabel" text="Beginner" />
+                        </VBox>
+
                         <VBox styleClass="stat-item-large">
                             <HBox alignment="CENTER_LEFT" spacing="14">
-                                <Label styleClass="stat-icon-large" text="🔥" />
+                                <Label minWidth="-Infinity" styleClass="stat-icon-large" text="🔥" />
                                 <VBox spacing="4">
                                     <Label fx:id="streakLabel" styleClass="stat-value-xlarge" text="7" />
                                     <Label styleClass="stat-label" text="Day Streak" />
                                 </VBox>
                             </HBox>
-                            <Label styleClass="stat-caption" text="Longest: 12 days" />
                         </VBox>
 
                         <Separator styleClass="card-separator" />
 
                         <VBox spacing="10" styleClass="stat-item">
                             <HBox alignment="CENTER_LEFT" spacing="14">
-                                <Label styleClass="stat-icon-large" text="⭐" />
+                                <Label minWidth="-Infinity" styleClass="stat-icon-large" text="⭐" />
                                 <VBox spacing="4" HBox.hgrow="ALWAYS">
                                     <HBox alignment="CENTER_LEFT" spacing="10">
                                         <Label styleClass="stat-value-large" text="1,250" fx:id="xpLabel" />
                                         <Label styleClass="stat-unit" text="XP" />
                                     </HBox>
-                                    <ProgressBar prefWidth="200" progress="0.62" styleClass="xp-progress" fx:id="xpProgressBar" />
-                                    <Label styleClass="stat-progress-label" text="750 XP until Level 6" />
+                                    <ProgressBar prefWidth="128" maxWidth="Infinity" progress="0.62" styleClass="xp-progress" fx:id="xpProgressBar" />
                                 </VBox>
                             </HBox>
                         </VBox>
@@ -184,11 +182,11 @@
                         </HBox>
                     </VBox>
                     <Separator styleClass="card-separator" />
-                    <ScrollPane fitToHeight="true" hbarPolicy="NEVER" prefHeight="220.0" styleClass="leaderboard-scroll-pane" vbarPolicy="AS_NEEDED">
+                    <ScrollPane fitToWidth="true" hbarPolicy="NEVER" prefHeight="220.0" styleClass="leaderboard-scroll-pane" vbarPolicy="AS_NEEDED">
                         <VBox fx:id="leaderboardBox" spacing="10" styleClass="leaderboard-list" />
                     </ScrollPane>
                 </VBox>
             </VBox>
-        </HBox>
+        </GridPane>
     </VBox>
 </ScrollPane>

@@ -1,5 +1,6 @@
 package com.interviewai.client.controller;
 
+import com.interviewai.client.util.AppDialog;
 import java.io.IOException;
 import java.net.URL;
 import com.interviewai.client.api.ApiException;
@@ -322,10 +323,6 @@ public class AdminProfileController implements Initializable {
      * Show an alert dialog.
      */
     private void showAlert(Alert.AlertType type, String title, String content) {
-        Alert alert = new Alert(type);
-        alert.setTitle(title);
-        alert.setHeaderText(null);
-        alert.setContentText(content);
-        alert.showAndWait();
+        AppDialog.message(usernameField, type, title, content).showAndWait();
     }
 }

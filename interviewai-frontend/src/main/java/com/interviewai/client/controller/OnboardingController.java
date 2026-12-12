@@ -1,5 +1,6 @@
 package com.interviewai.client.controller;
 
+import com.interviewai.client.util.AppDialog;
 import java.io.File;
 
 import com.interviewai.client.model.OnboardingData;
@@ -140,10 +141,8 @@ public class OnboardingController {
                 Stage stage = (Stage) backButton.getScene().getWindow();
                 SceneNavigator.switchTo(stage, Routes.DASHBOARD, stage.getWidth()-15, stage.getHeight()-38);
             } catch (Exception e) {
-                Alert alert = new Alert(Alert.AlertType.ERROR);
-                alert.setTitle("Navigation Error");
-                alert.setContentText("Failed to navigate back to dashboard: " + e.getMessage());
-                alert.showAndWait();
+                AppDialog.message(backButton, Alert.AlertType.ERROR, "Couldn’t reopen the dashboard",
+                        e.getMessage()).showAndWait();
             } finally {
                 SessionContext.setOnboardingFromDashboard(false);
             }
@@ -260,7 +259,9 @@ public class OnboardingController {
             if (failure != null) {
                 Throwable cause = failure; while (cause.getCause() != null) cause = cause.getCause();
                 uploadedFileName.setText("Upload failed. Your previous CV remains available.");
-                new Alert(Alert.AlertType.ERROR, cause.getMessage()).showAndWait(); return;
+                AppDialog.message(uploadCvButton, Alert.AlertType.ERROR, "CV upload failed",
+                        cause.getMessage()).showAndWait();
+                return;
             }
             uploadedFileName.setText(file.getName());
             resumeProfileLabel.setText("Detected skills: " + (profile.skills().isEmpty() ? "Not specified" : String.join(", ", profile.skills()))
@@ -366,7 +367,8 @@ public class OnboardingController {
                             try {
                                 if (!success) {
                                     SceneNavigator.switchTo(stage, Routes.ONBOARDING, stage.getWidth()-15, stage.getHeight()-38);
-                                    new Alert(Alert.AlertType.ERROR, errorMessage == null ? "Course generation failed. Please try again." : errorMessage).showAndWait();
+                                    AppDialog.message(stage.getScene().getRoot(), Alert.AlertType.ERROR,
+                                            "Course generation failed", errorMessage).showAndWait();
                                     return;
                                 }
                                 SceneNavigator.switchTo(stage, Routes.DASHBOARD, stage.getWidth()-15, stage.getHeight()-38);
@@ -379,10 +381,8 @@ public class OnboardingController {
                 );
                 
             } catch (Exception e) {
-                Alert alert = new Alert(Alert.AlertType.ERROR);
-                alert.setTitle("Navigation Error");
-                alert.setContentText("Failed to navigate to waiting page: " + e.getMessage());
-                alert.showAndWait();
+                AppDialog.message(backButton, Alert.AlertType.ERROR, "Couldn’t open the waiting screen",
+                        e.getMessage()).showAndWait();
             }
         }
         

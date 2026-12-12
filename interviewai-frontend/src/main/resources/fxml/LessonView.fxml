@@ -9,25 +9,26 @@
 <?import javafx.scene.control.TextArea?>
 <?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.GridPane?>
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 
 <!-- Modern Futuristic Question View (Sticky Navigation) -->
 
-<StackPane xmlns="http://javafx.com/javafx/20" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.interviewai.client.controller.LessonController">
+<StackPane minWidth="0" minHeight="0" xmlns="http://javafx.com/javafx/20" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.interviewai.client.controller.LessonController">
     <!-- Main Content -->
-    <BorderPane styleClass="lesson-root" stylesheets="@../css/lesson.css,@../css/dashboard.css">
+    <BorderPane minWidth="0" minHeight="0" styleClass="lesson-root" stylesheets="@../css/lesson.css,@../css/dashboard.css">
     <!-- TOP: Header -->
     <top>
-        <VBox prefHeight="39.0" prefWidth="650.0" styleClass="lesson-header">
+        <VBox styleClass="lesson-header">
             <HBox alignment="CENTER_LEFT" spacing="20">
                 <VBox spacing="4" HBox.hgrow="ALWAYS">
                     <Label fx:id="chapterTitleLabel" styleClass="lesson-chapter-title" text="Chapter 1: Java Fundamentals" wrapText="true" />
                     <Label fx:id="questionProgressLabel" styleClass="lesson-subtitle" text="Question 1 of 25" />
                 </VBox>
                 <VBox spacing="8" styleClass="progress-stats">
-                    <ProgressBar fx:id="progressBar" prefWidth="220" progress="0.0" styleClass="lesson-progress-bar" />
+                    <ProgressBar fx:id="progressBar" prefWidth="144" progress="0.0" styleClass="lesson-progress-bar" />
                     <Label fx:id="progressPercentLabel" styleClass="progress-percent" text="0% Complete" />
                 </VBox>
             </HBox>
@@ -36,20 +37,20 @@
 
     <!-- CENTER: Scrollable Content with AI Panel -->
     <center>
-        <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="lesson-scroll" vbarPolicy="AS_NEEDED">
-            <HBox spacing="20" styleClass="lesson-wrapper-horizontal">
+        <ScrollPane fx:id="lessonScroll" minHeight="0" fitToWidth="true" hbarPolicy="NEVER" styleClass="lesson-scroll" vbarPolicy="AS_NEEDED">
+            <GridPane fx:id="lessonColumns" minWidth="0" hgap="20" vgap="20">
                 <padding>
                     <Insets bottom="20" left="24" right="24" top="20" />
                 </padding>
                 
                 <!-- Left: Main Question Content (65%) -->
-                <VBox spacing="20" styleClass="lesson-wrapper" HBox.hgrow="ALWAYS">
+                <VBox minWidth="0" styleClass="lesson-wrapper">
                     <!-- Main Question Card -->
                     <VBox styleClass="question-card">
                         <!-- Question Number Badge -->
                         <HBox alignment="CENTER_LEFT" spacing="10" styleClass="question-header">
                             <Label fx:id="questionNumberBadge" style="-fx-background-color: linear-gradient(from 0% 0% to 100% 100%, rgba(34, 197, 94, 0.25) 0%, rgba(16, 185, 129, 0.15) 100%);" styleClass="question-badge" text="Q1" />
-                            <Label fx:id="questionTypeLabel" prefHeight="43.0" prefWidth="107.0" styleClass="question-type-label" text="Multiple Choice" />
+                            <Label fx:id="questionTypeLabel" styleClass="question-type-label" text="Multiple Choice" />
                             <Region HBox.hgrow="ALWAYS" />
                             <Label fx:id="questionStatusLabel" styleClass="status-indicator" text="●" />
                         </HBox>
@@ -71,7 +72,7 @@
                             <Label fx:id="feedbackIcon" styleClass="feedback-icon" text="✓" />
                             <VBox spacing="4">
                                 <Label fx:id="feedbackTitle" styleClass="feedback-title" text="Correct!" />
-                                <Label fx:id="feedbackMessage" styleClass="feedback-message" text="Great job! You got it right." />
+                                <Label wrapText="true" fx:id="feedbackMessage" styleClass="feedback-message" text="Great job! You got it right." />
                             </VBox>
                         </HBox>
 
@@ -82,17 +83,17 @@
                                 <Label styleClass="explanation-title" text="Explanation" />
                             </HBox>
                             <Label fx:id="explanationTextLabel" styleClass="explanation-text" text="" wrapText="true" />
-                            <HBox alignment="CENTER_LEFT" spacing="10" styleClass="correct-answer-box">
+                            <VBox spacing="5" styleClass="correct-answer-box">
                                 <Label styleClass="correct-label" text="Correct Answer:" />
-                                <Label fx:id="correctAnswerLabel" styleClass="correct-answer" text="" />
-                            </HBox>
+                                <Label fx:id="correctAnswerLabel" styleClass="correct-answer" wrapText="true" text="" />
+                            </VBox>
                         </VBox>
                     </VBox>
                 </VBox>
                 
                 <!-- Right: AI Validation Panel (35%) - Only for Short Answer -->
-                <VBox fx:id="aiValidationPanel" managed="false" prefWidth="350" spacing="16" styleClass="ai-panel" visible="false">
-                    <Label styleClass="ai-panel-title" text="🤖 AI VALIDATION" />
+                <VBox fx:id="aiValidationPanel" managed="false" minWidth="0" spacing="16" styleClass="ai-panel" visible="false">
+                    <Label styleClass="ai-panel-title" text="Answer feedback" />
                     
                     <!-- Tips Section (shown before submission) -->
                     <VBox fx:id="aiTipsBox" managed="true" spacing="12" styleClass="ai-tips-box" visible="true">
@@ -117,18 +118,18 @@
                     <!-- Score Display -->
                     <VBox fx:id="aiScoreBox" managed="false" spacing="12" styleClass="ai-score-box" visible="false">
                         <Label fx:id="aiScoreLabel" styleClass="ai-score" text="85/100" />
-                        <ProgressBar fx:id="aiScoreBar" prefWidth="300" progress="0.85" styleClass="ai-score-bar" />
+                        <ProgressBar fx:id="aiScoreBar" maxWidth="Infinity" progress="0.85" styleClass="ai-score-bar" />
                         <Label styleClass="ai-score-label" text="Your Score" />
                     </VBox>
                     
                     <!-- Strengths Section -->
-                    <VBox fx:id="aiStrengthsBox" managed="false" spacing="8" styleClass="ai-section ai-strengths" visible="false">
+                    <VBox fx:id="aiStrengthsBox" managed="false" spacing="8" styleClass="ai-section, ai-strengths" visible="false">
                         <Label styleClass="ai-section-title" text="✓ What You Did Well" />
                         <Label fx:id="aiStrengthsLabel" styleClass="ai-section-text" text="" wrapText="true" />
                     </VBox>
                     
                     <!-- Improvements Section -->
-                    <VBox fx:id="aiImprovementsBox" managed="false" spacing="8" styleClass="ai-section ai-improvements" visible="false">
+                    <VBox fx:id="aiImprovementsBox" managed="false" spacing="8" styleClass="ai-section, ai-improvements" visible="false">
                         <Label styleClass="ai-section-title" text="💡 How to Improve" />
                         <Label fx:id="aiImprovementsLabel" styleClass="ai-section-text" text="" wrapText="true" />
                     </VBox>
@@ -140,25 +141,21 @@
                     </HBox>
                     
                     <!-- Explanation Section -->
-                    <VBox fx:id="aiExplanationBox" managed="false" spacing="8" styleClass="ai-section ai-explanation" visible="false">
+                    <VBox fx:id="aiExplanationBox" managed="false" spacing="8" styleClass="ai-section, ai-explanation" visible="false">
                         <Label styleClass="ai-section-title" text="📖 Technical Explanation" />
                         <Label fx:id="aiExplanationLabel" styleClass="ai-section-text" text="" wrapText="true" />
                     </VBox>
                 </VBox>
-            </HBox>
+            </GridPane>
         </ScrollPane>
     </center>
     
     <!-- BOTTOM: Fixed Navigation Bar -->
     <bottom>
-        <HBox alignment="CENTER" prefHeight="96.0" prefWidth="650.0" spacing="16" styleClass="lesson-navigation-sticky">
-            <padding>
-                <Insets bottom="16" left="24" right="24" top="16" />
-            </padding>
-            <Button fx:id="submitButton" onAction="#onSubmitAnswer" prefHeight="34.0" prefWidth="96.0" style="-fx-background-color: rgba(16, 185, 129, 0.6);" styleClass="btn-nav btn-primary" text="Submit Answer" />
-            <Button fx:id="nextButton" managed="false" onAction="#onNext" prefHeight="34.0" style="-fx-background-color: rgba(16, 185, 129, 0.6);" styleClass="btn-nav btn-primary" text="Next →" visible="false" />
-            <Region HBox.hgrow="ALWAYS" />
-            <Button fx:id="finishButton" managed="false" onAction="#onFinish" styleClass="btn-nav btn-success" text="✓ Finish Chapter" visible="false" />
+        <HBox alignment="CENTER_RIGHT" minHeight="-Infinity" spacing="12" styleClass="lesson-navigation-sticky">
+            <Button fx:id="submitButton" onAction="#onSubmitAnswer" styleClass="btn-nav, lesson-action" text="Submit answer" />
+            <Button fx:id="nextButton" managed="false" visible="false" disable="true" onAction="#onNext" styleClass="btn-nav, lesson-action" text="Next →" />
+            <Button fx:id="finishButton" managed="false" visible="false" disable="true" onAction="#onFinish" styleClass="btn-nav, lesson-action" text="Finish chapter" />
         </HBox>
     </bottom>
 </BorderPane>

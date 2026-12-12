@@ -1,15 +1,12 @@
 package com.interviewai.client.controller;
 
+import com.interviewai.client.util.AppDialog;
 import com.interviewai.client.util.SessionContext;
 
 import javafx.fxml.FXML;
-import javafx.fxml.FXMLLoader;
-import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
-import javafx.stage.Stage;
-import java.io.IOException;
 
 /**
  * Controller for the reusable sidebar component
@@ -127,12 +124,8 @@ public class SidebarController {
         
         if (chapterId == 0) {
             // Show alert asking user to select a chapter
-            Alert alert = new Alert(Alert.AlertType.WARNING);
-            alert.setTitle("No Chapter Selected");
-            alert.setHeaderText("Please Select a Chapter");
-            alert.setContentText("You need to select a chapter from the dashboard before starting a lesson.\n\n" +
-                               "Go to the Dashboard and click on a chapter to begin.");
-            alert.showAndWait();
+            AppDialog.message(lessonButton, Alert.AlertType.WARNING, "Select a chapter",
+                    "Choose a chapter on the dashboard to start your lesson.").showAndWait();
             
             // Navigate back to dashboard
             onOpenDashboard();
@@ -177,15 +170,8 @@ public class SidebarController {
 
     @FXML
     private void onLogout() {
-        // Show confirmation alert
-        Alert confirmDialog = new Alert(Alert.AlertType.CONFIRMATION);
-        confirmDialog.setTitle("Logout");
-        confirmDialog.setHeaderText("Confirm Logout");
-        confirmDialog.setContentText("Are you sure you want to logout?");
-        
-        var result = confirmDialog.showAndWait();
-        
-        if (result.isPresent() && result.get() == javafx.scene.control.ButtonType.OK) {
+        if (AppDialog.confirm(logoutButton, "Log out of InterviewAI?",
+                "You’ll return to the sign-in screen.", "Log out")) {
             // Clear session and navigate to login (without sidebar)
             SessionContext.clearSession();
             try {
